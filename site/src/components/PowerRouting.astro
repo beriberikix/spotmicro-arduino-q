@@ -17,28 +17,28 @@ const rect = (x0: number, y0: number, x1: number, y1: number) => ({
 
 type W = { n: number; colour: 'red' | 'black'; width: number; d: string; badge: [number, number] };
 const wires: W[] = [
-	// 1 battery lead, 16 AWG: up the rear-left slot, forward along the left side, into IN+ / IN- from the front
-	{ n: 1, colour: 'red', width: 3.5, d: pts([[-42, -67], [-44, -64], [-44, 76], [-3, 76], [-3, 70]]), badge: [-44, 30] },
-	{ n: 1, colour: 'black', width: 3.5, d: pts([[-43, -67], [-48, -62], [-48, 80], [4, 80], [4, 70]]), badge: [-48, 30] },
-	// 2 button feed (red) and 3 LED ground (black), 22 AWG: IN terminals, back along the left, through the rear shoulder
-	{ n: 2, colour: 'red', width: 2.5, d: pts([[-1, 70], [-1, 78], [-46, 78], [-46, -80], [0, -80], [0, -170], [19, -170]]), badge: [0, -128] },
-	{ n: 3, colour: 'black', width: 2.5, d: pts([[8, 70], [8, 84], [-52, 84], [-52, -84], [-5, -84], [-5, -176], [20, -176]]), badge: [-5, -150] },
-	// 4 VIN lead, 22 AWG red: carrier VIN pad, back along the left, through the rear shoulder to the button
-	{ n: 4, colour: 'red', width: 2.5, d: pts([[-37, -12], [-42, -12], [-42, -76], [5, -76], [5, -164], [20, -164]]), badge: [5, -108] },
-	// 5 VIN ground, 22 AWG black: carrier GND pad, forward along the left to IN-
-	{ n: 5, colour: 'black', width: 2.5, d: pts([[-37, -8], [-50, -8], [-50, 82], [6, 82], [6, 70]]), badge: [-50, 46] },
-	// 6 servo rail, 16 AWG: SZBK07 OUT at its rear end to the shield's terminal block
-	{ n: 6, colour: 'red', width: 3.5, d: pts([[11, 16], [11, 6], [26, 6], [26, -24]]), badge: [36, -30] },
-	{ n: 6, colour: 'black', width: 3.5, d: pts([[3, 16], [3, 3], [23, 3], [23, -30]]), badge: [36, -30] },
+	// 1 battery lead, 16 AWG: up the rear-left slot, straight into IN+ / IN- at the SZBK07's left end
+	{ n: 1, colour: 'red', width: 3.5, d: pts([[-42, -67], [-42, -48], [-27, -48]]), badge: [-51, -60] },
+	{ n: 1, colour: 'black', width: 3.5, d: pts([[-43.5, -67], [-46, -64], [-46, -52], [-27, -52]]), badge: [-51, -60] },
+	// 2 button feed (red) and 3 LED ground (black), 22 AWG: IN terminals, back through the rear shoulder
+	{ n: 2, colour: 'red', width: 2.5, d: pts([[-27, -46], [-36, -46], [-36, -80], [0, -80], [0, -170], [19, -170]]), badge: [0, -128] },
+	{ n: 3, colour: 'black', width: 2.5, d: pts([[-27, -54], [-33, -54], [-33, -84], [-5, -84], [-5, -176], [20, -176]]), badge: [-5, -150] },
+	// 4 VIN lead, 22 AWG red: carrier VIN pad at the front-left, back along the left side, through the rear shoulder
+	{ n: 4, colour: 'red', width: 2.5, d: pts([[-37, 32], [-51, 32], [-51, -76], [5, -76], [5, -164], [20, -164]]), badge: [-51, 8] },
+	// 5 VIN ground, 22 AWG black: carrier GND pad, back along the left side to IN-
+	{ n: 5, colour: 'black', width: 2.5, d: pts([[-37, 36], [-49, 36], [-49, -56], [-27, -56]]), badge: [-49, -8] },
+	// 6 servo rail, 16 AWG: SZBK07 OUT at its right end, forward along the right side to the shield's terminal block
+	{ n: 6, colour: 'red', width: 3.5, d: pts([[33, -36], [38, -36], [38, 12], [29, 12]]), badge: [44, -12] },
+	{ n: 6, colour: 'black', width: 3.5, d: pts([[33, -43], [41, -43], [41, 15], [29, 15]]), badge: [44, -12] },
 ];
 
 const legend: [n: number, colours: string, text: string, detail: string][] = [
-	[1, 'red + black · 16 AWG · 25 cm', 'Battery lead', 'XT60 under the plate → up the rear-left slot → along the left side → SZBK07 IN+ / IN−'],
-	[2, 'red · 22 AWG · 35 cm', 'Button feed', 'SZBK07 IN+ → along the left side → through the rear shoulder → button (green C)'],
-	[3, 'black · 22 AWG · 35 cm', 'Button LED ground', 'Button (black LED−) → same route as 2, taped to it → SZBK07 IN−'],
-	[4, 'red · 22 AWG · 30 cm', 'VIN lead', 'Carrier VIN pad → along the left side → rear shoulder → button (blue NO + red LED+)'],
-	[5, 'black · 22 AWG · 15 cm', 'VIN ground', 'Carrier GND pad → forward along the left side → SZBK07 IN−'],
-	[6, 'red + black · 16 AWG · 10 cm', 'Servo rail', 'SZBK07 OUT+ / OUT− → shield V+ / GND, between the two boards'],
+	[1, 'red + black · 16 AWG · 12 cm', 'Battery lead', 'XT60 under the plate → up the rear-left slot → SZBK07 IN+ / IN−, right beside it'],
+	[2, 'red · 22 AWG · 5 cm', 'Button feed', "SZBK07 IN+ → button's green C lead, which runs back through the rear shoulder to the button"],
+	[3, 'black · 22 AWG · 5 cm', 'Button LED ground', 'Button (black LED−) → same route as 2, taped to it → SZBK07 IN−'],
+	[4, 'red · 22 AWG · 11 cm', 'VIN lead', "Carrier VIN pad → back along the left side → button's blue NO + red LED+ leads, which run on through the rear shoulder"],
+	[5, 'black · 22 AWG · 15 cm', 'VIN ground', 'Carrier GND pad → back along the left side → SZBK07 IN−'],
+	[6, 'red + black · 16 AWG · 12 cm', 'Servo rail', 'SZBK07 OUT+ / OUT− → forward along the right side → shield V+ / GND'],
 ];
 ---
 
@@ -64,28 +64,28 @@ const legend: [n: number, colours: string, text: string, detail: string][] = [
 		<rect {...rect(-45, -62.5, -40, -72.5)} class="slot" />
 
 		<!-- boards -->
-		<rect {...rect(-41, -4, 28, -57)} rx="3" class="stack" />
-		<rect {...rect(20, -20, 29, -34)} rx="1" class="terminal-blue" />
-		<rect {...rect(31, 11, 46, -11)} rx="1.5" class="imu" />
-		<rect {...rect(-25, 63, -20.5, 18)} class="fin" />
-		<rect {...rect(24.5, 63, 29, 18)} class="fin" />
-		<rect {...rect(-20.5, 71, 24.5, 11)} rx="2" class="buck" />
-		<rect {...rect(-7, 71, 10, 62)} rx="1" class="terminal" />
-		<rect {...rect(-1, 20, 15, 11)} rx="1" class="terminal" />
-		<circle cx={X(-37)} cy={Y(-12)} r="3.2" class="pad" />
-		<circle cx={X(-37)} cy={Y(-8)} r="3.2" class="pad" />
+		<rect {...rect(-41, 40, 28, -15)} rx="3" class="stack" />
+		<rect {...rect(20, 18, 29, 9)} rx="1" class="terminal-blue" />
+		<rect {...rect(-47, -20, -29, -45)} rx="1.5" class="imu" />
+		<rect {...rect(-19, -73, 26, -68.5)} class="fin" />
+		<rect {...rect(-19, -23, 26, -18.5)} class="fin" />
+		<rect {...rect(-27, -68.5, 33, -23)} rx="2" class="buck" />
+		<rect {...rect(-27, -55, -18, -38)} rx="1" class="terminal" />
+		<rect {...rect(24, -49, 33, -33)} rx="1" class="terminal" />
+		<circle cx={X(-37)} cy={Y(32)} r="3.2" class="pad" />
+		<circle cx={X(-37)} cy={Y(36)} r="3.2" class="pad" />
 		<circle cx={X(29)} cy={Y(-172)} r={S * 9.5} class="button" />
 		<circle cx={X(29)} cy={Y(-172)} r={S * 5.5} class="button-cap" />
 
 		<!-- part labels -->
-		<text x={X(2)} y={Y(44)} class="on-dark">SZBK07</text>
-		<text x={X(1.5)} y={Y(66)} class="on-dark tiny">IN</text>
-		<text x={X(7)} y={Y(14)} class="on-dark tiny">OUT</text>
-		<text x={X(-6)} y={Y(-34)} class="on-dark">board stack</text>
-		<text x={X(-6)} y={Y(-44)} class="on-dark small">carrier · UNO Q · shield</text>
-		<text x={X(24.5)} y={Y(-38)} class="tiny lab">V+ GND</text>
-		<text x={X(-31)} y={Y(-1)} class="tiny lab" style="text-anchor:start">VIN, GND pads</text>
-		<text x={X(38.5)} y={Y(-16)} class="tiny lab">IMU</text>
+		<text x={X(5)} y={Y(-47)} class="on-dark">SZBK07</text>
+		<text x={X(-22.5)} y={Y(-58)} class="tiny lab">IN</text>
+		<text x={X(28.5)} y={Y(-52)} class="tiny lab">OUT</text>
+		<text x={X(-6)} y={Y(18)} class="on-dark">board stack</text>
+		<text x={X(-6)} y={Y(8)} class="on-dark small">carrier · UNO Q · shield</text>
+		<text x={X(24.5)} y={Y(22)} class="tiny lab">V+ GND</text>
+		<text x={X(-31)} y={Y(44)} class="tiny lab" style="text-anchor:start">VIN, GND pads</text>
+		<text x={X(-38)} y={Y(-33)} class="tiny lab">IMU</text>
 		<text x={X(-40)} y={Y(-60)} class="tiny lab" style="text-anchor:start">slot</text>
 		<text x={X(-36)} y={Y(-95)} class="tiny lab">XT60 (under)</text>
 		<text x={X(32)} y={Y(-92)} class="lab small" style="text-anchor:start">rear shoulder</text>
@@ -129,8 +129,8 @@ const legend: [n: number, colours: string, text: string, detail: string][] = [
 	</svg>
 	<figcaption>
 		Top view, front at the top. Dashed parts are under the plate: the battery outline, the XT60 and the
-		battery's own lead. Wires 1–5 share the channel down the left side of the
-		board stack; tape them into one bundle there.
+		battery's own lead. Wires 1–3 stay in the rear-left corner; wires 4 and 5 run back along the left side
+		from the carrier's pads, so tape them together there.
 	</figcaption>
 </figure>
 
