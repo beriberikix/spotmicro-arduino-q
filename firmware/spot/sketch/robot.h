@@ -9,9 +9,10 @@
 //     servo degrees from centre = direction * angle + center_angle
 //
 // The centre angles come from servo_tool's "legs straight down" pose (its `d` command), which is Leika's zero:
-// shoulders 90, hips L60/R120, knees L0/R180 (servo degrees, 90 = centre). The directions follow from the build
-// guide's assembly checks: from straight down, a left hip turning up (to 120) swings the upper leg back, and a left
-// knee turning up (to 180) folds the leg. The right side is the mirror. Through this model Leika's stand pose puts the
+// shoulders 90, hips L60/R120 (servo degrees, 90 = centre). The hip directions follow from the build guide's assembly
+// checks: from straight down, a left hip turning up (to 120) swings the upper leg back. The knees were checked on the
+// robot with the jog: a left knee at 0 is folded fully forward and unfolds as its angle rises, so it is straight near
+// 180 (right knees the mirror: straight near 0). The right side is the mirror. Through this model Leika's stand pose puts the
 // left hips at 115 degrees, beside the 120 the guide calls the standing angle.
 //
 // The shoulder directions are Leika's (the same Kooba shoulder mounts); they are checked on the robot with the jog
@@ -43,9 +44,9 @@ constexpr float SERVO_SLOW_DEG_S = 60;
 // the femur (Leika's 149, read off the Spot Micro URDF).
 constexpr JointModel JOINT_MODEL = {
     // direction
-    {-1, 1, -1, /* FR */ -1, -1, 1, /* RL */ 1, 1, -1, /* RR */ 1, -1, 1},
+    {-1, 1, 1, /* FR */ -1, -1, -1, /* RL */ 1, 1, 1, /* RR */ 1, -1, -1},
     // center_angle: servo degrees from centre at Leika's zero (legs straight down)
-    {0, -30, -90, /* FR */ 0, 30, 90, /* RL */ 0, -30, -90, /* RR */ 0, 30, 90},
+    {0, -30, 90, /* FR */ 0, 30, -90, /* RL */ 0, -30, 90, /* RR */ 0, 30, -90},
     // pwm_per_degree: unused here (servoUs below works in microseconds)
     0,
     // travel: coxa, femur, knee
