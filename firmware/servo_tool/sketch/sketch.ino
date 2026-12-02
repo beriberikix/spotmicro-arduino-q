@@ -217,6 +217,9 @@ void setup() {
   Bridge.provide_safe("set_angle", rpcSetAngle);
   Bridge.provide_safe("set_off", rpcOff);
   Bridge.provide_safe("test_sweep", rpcTestSweep);
+  // Let the Bridge finish starting before the first I2C traffic. Without this wait, the arduino:zephyr 1.1.0 core
+  // crashes here (LED 3 flashes SOS, the Serial Monitor stays blank and no servo moves).
+  delay(3000);
   Wire.begin();
   // The shield ties A4/A5 to SDA/SCL. Leave A4/A5 unused (and don't call Wire2.begin()).
   if (!pwm.begin()) {
