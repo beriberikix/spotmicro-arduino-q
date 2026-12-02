@@ -25,7 +25,24 @@ window. Do one leg completely, test it, then move to the next: a mistake then on
 	<figcaption>Where the leads go, with the shoulder cover off: hip and knee leads from the upper leg through the slot in the cap's extension (red); the shoulder servo's lead out of its own slot in the mount (blue).</figcaption>
 </figure>
 
-You need about 12 small zip ties or Velcro straps.
+You need about 12 small zip ties or Velcro straps, and the six servo extension cables from bag F.
+
+## Extensions for the rear legs
+
+The shield sits at the front of the body, so the rear legs' leads run its whole length: each one is about 20 cm longer
+than the matching front lead. The DS3218's own 30 cm lead doesn't reach, so put a 15 cm extension on every rear lead
+before you plug it in:
+
+| Lead | Route to the shield | Extensions |
+| --- | --- | --- |
+| Front shoulder, front hip | 10–20 cm | none |
+| Front knee | about 30 cm | the one fitted on the lower leg |
+| Rear shoulder | about 30 cm | one |
+| Rear hip | about 38 cm | one |
+| Rear knee | about 50 cm | two: the one on the lower leg, plus one more |
+
+Tape each joint so it can't pull apart, and move the tag (`RL-K` and so on) to the new plug end.
+
 
 <Check id="servo-lead-route" title="Where the leads enter the body">
 The pictures below bring the leads up through the top shoulder block's oval window. From there they would have to
@@ -41,11 +58,12 @@ pictures.
 
 1. When you plug in, use the labels from [Test and label the servos](../../prepare/servos/) and put the **brown/black
    wire on the GND row**. If a lead isn't labelled, plug it in, send `t <ch>` and check which joint moves.
-2. **Left side:** the power bundle already runs down there. Lay the left legs' leads beside it or on top of it, not
-   under it.
-3. **Right side:** lay the right legs' leads over the IMU and its cable, not under them.
-4. **Keep the top flat.** Nothing may cross over the servo plugs or loop above the board stack: the top cover clears
-   the plugs by only 1.8 mm.
+2. **Left side:** the VIN leads and the IMU cable already run down there. Lay the left legs' leads beside them or on
+   top of them, not under them.
+3. **Right side:** the servo rail from the SZBK07 runs forward along there. Lay the right legs' leads beside it.
+4. **Keep the top flat.** Nothing may cross over the servo plugs, loop above the board stack or lie on the SZBK07's
+   heatsinks: the top cover clears the plugs by only 1.8 mm and the SZBK07 by 4.5 mm. Lay the bulky extension joints
+   low along the side rails, and fold the front legs' spare lead flat beside the stack rather than in loops over it.
 
 </Steps>
 

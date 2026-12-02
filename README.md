@@ -26,7 +26,7 @@ projects for the Bambu Lab P1S, plus an optional but recommended helper stand) Â
 
 ![Electronics bay](docs/images/electronics-bay-top.png)
 
-One board stack sits at the rear of the plate:
+One board stack sits at the front of the plate:
 
 - **Bottom:** [Arduino UNO Media Carrier](https://store-usa.arduino.cc/products/uno-media-carrier), with the two
   camera connectors.
@@ -34,20 +34,23 @@ One board stack sits at the rear of the plate:
 - **Top:** [Adafruit 16-channel servo shield](https://www.adafruit.com/product/1411). Right-angle headers point the
   servo plugs forward, 1.8 mm under the top cover.
 
-In front of the stack is the SZBK07 servo regulator (red). The camera cables (orange) run under it and through the
-front shoulder plates to the head.
+Behind the stack, crossways at the rear, is the SZBK07 servo regulator, its IN end beside the battery lead's
+rear-left slot and its OUT end towards the shield's V+ terminal. The IMU sits beside it at the rear-left, close to the
+UNO Q's Qwiic socket. The camera cables run from the stack's front edge through the front shoulder plates to
+the head.
 
-The carrier has no mounting holes, so the plate holds it with four pads, two fixed hooks (edge opposite the USB-C)
-and two snap clips (USB-C edge). Clip the carrier in, then press the UNO Q onto it.
+The carrier has no mounting holes, so the plate holds it with four pads, two front stops and four clamp posts, whose
+screws and washers grip its two short edges.
 
 | Clearance | |
 | --------- | - |
 | Servo plugs to top cover | 1.8 mm |
 | SZBK07 to top cover | 4.5 mm |
 | Carrier's bottom sockets to plate | 0.95 mm |
-| Servo plugs to SZBK07 | 5.5 mm |
+| Servo plugs to front inner shoulder plate (room to plug them in) | 25.7 mm |
+| Board stack to SZBK07 | 3.5 mm |
 
-- **Servo wires:** run sideways into the channels beside the SZBK07 (23 mm left, 19 mm right).
+- **Servo wires:** plug in from the front of the stack, with 25.7 mm of room in front of the plugs.
 - **USB-C:** faces the right side rail, 20 mm away; use a right-angle plug or program over Wi-Fi.
 - **Battery lead:** runs under the plate beside the battery and up through the slot at the rear-left corner.
 

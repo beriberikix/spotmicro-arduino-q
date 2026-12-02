@@ -9,13 +9,15 @@ import Hw from '../../../components/Hw.astro';
 import Parts from '../../../components/Parts.astro';
 import Render from '../../../components/Render.astro';
 import Check from '../../../components/Check.astro';
+import Todo from '../../../components/Todo.astro';
 
-One board stack sits at the rear of the plate: **Media Carrier** at the bottom, **UNO Q** in the middle, **servo
-shield** on top. The **SZBK07** sits in front of it, over the camera cables.
+One board stack sits at the front of the plate: **Media Carrier** at the bottom, **UNO Q** in the middle, **servo
+shield** on top, with the camera connectors and servo plugs at its front edge. The **SZBK07** sits crossways at the
+rear, next to the slot the battery lead comes up through, and the **IMU** beside it on the left.
 
 <Parts bag="F" items={[
 	[1, 'Adafruit MPU-6050 6-DoF IMU, STEMMA QT'],
-	[1, 'STEMMA QT / Qwiic cable, 200 mm'],
+	[1, 'STEMMA QT / Qwiic cable, 100 mm'],
 	[2, 'Camera cables, Standard–Mini, 200 mm'],
 	[1, 'UNO Media Carrier'],
 	[1, 'UNO Q'],
@@ -24,23 +26,28 @@ shield** on top. The **SZBK07** sits in front of it, over the camera cables.
 	[4, '<kbd class="hw">M3×8</kbd> + 4 M3 washers', 'Media Carrier clamps'],
 	[4, '<kbd class="hw">M3×8</kbd>', 'SZBK07 to its posts'],
 	[4, '<kbd class="hw">M2×5</kbd> self-tapping', 'IMU to its posts'],
-	['', '22 AWG wire: 30 cm red, 15 cm black', 'The UNO Q\'s VIN leads, soldered to the carrier'],
+	['', '22 AWG wire: 11 cm red, 15 cm black', 'The UNO Q\'s VIN leads, soldered to the carrier'],
 ]} tools={['2.5 mm hex', '1.5 mm hex', 'Soldering iron', 'Multimeter']} />
+
+<figure>
+	<img src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/renders/plate-features.png`} alt="The bare electronics plate from above, front at the top. Labels mark the battery-lead slot, a rounded slot through the plate at the rear-left corner; the four SZBK07 posts across the rear; the four IMU posts and their ribs at the rear-left; the four round Media Carrier pads and the four carrier clamp posts towards the front; and the two small front stops near the front edge." width="2260" height="1010" loading="lazy" style="background:#fff;border-radius:0.4rem" />
+	<figcaption>What goes where on the plate. The battery's XT60 lead comes up through the rounded slot at the rear-left corner, right beside the SZBK07's IN end.</figcaption>
+</figure>
 
 <Render id="plate-boards" caption="Media Carrier, UNO Q, servo shield and SZBK07 onto the plate" start="exploded" />
 
 ## 1. IMU
 
-The IMU sits on four posts in the strip between the board stack and the right side rail, chip side up, with its two
-STEMMA QT sockets facing front and rear. On this page "front" is the robot's front: the end of the plate with the
-SZBK07's four tall posts. The board stack's pads are at the rear.
+The IMU sits on four posts at the rear-left of the plate, between the left side rail and the SZBK07's posts, chip side
+up, with its two STEMMA QT sockets facing front and rear. On this page "front" is the robot's front: the end of the
+plate with the carrier's four round pads. The SZBK07's four tall posts are at the rear.
 
 The IMU's two sockets are identical and wired together, so either one works. What matters is which way it points:
 
 <Steps>
 
 1. Turn the IMU so the **Y arrow** printed above the chip (`X↓ Y→`) points to the front of the plate. Its X arrow then
-   points to the robot's right, and every robot's IMU is fitted the same way. Plug one end of the 200 mm STEMMA QT
+   points to the robot's right, and every robot's IMU is fitted the same way. Plug one end of the 100 mm STEMMA QT
    cable into the socket that now faces the front.
 2. Screw the IMU onto its four posts with four <Hw>M2×5</Hw> self-tapping screws. They cut their own thread in the
    pilot holes: snug, not tight.
@@ -57,8 +64,8 @@ to the shield's 3V, GND, SDA and SCL instead: the IMU then shares the shield's b
 
 ## 2. Camera cables and VIN leads onto the carrier
 
-Do this before the carrier goes in: the connectors are on the carrier, the cables run forwards **under** the SZBK07,
-and once the UNO Q and shield are on, there's no way to reach VIN.
+Do this before the carrier goes in: the connectors are on the carrier's underside, and once the UNO Q and shield are
+on, there's no way to reach VIN.
 
 <Steps>
 
@@ -70,7 +77,7 @@ and once the UNO Q and shield are on, there's no way to reach VIN.
 4. Find the row of four through-hole pads labelled **3V3, 5V, VIN, GND** at the carrier's corner by the angled edge,
    on the same long edge as the camera connectors. The UNO Q's own VIN ends up buried under the shield, so the battery
    feeds it through the carrier's **VIN** pad instead, which passes through to the UNO Q.
-5. Solder the **30 cm red** 22 AWG wire into **VIN** and the **15 cm black** one into **GND**, from the underside,
+5. Solder the **11 cm red** 22 AWG wire into **VIN** and the **15 cm black** one into **GND**, from the underside,
    so nothing stands up into the 3 mm gap under the UNO Q. Keep the joints low, lay both wires flat to the board's
    short edge by the angled corners, and tag the free ends `VIN` and `GND`.
 6. Meter: VIN and GND not shorted to each other, or to 5V and 3V3.
@@ -88,8 +95,8 @@ the board, and its washer overlaps the board's edge by about 1 mm.
 
 <Steps>
 
-1. Lay the carrier on its four pads, camera connectors down and at the front (towards the SZBK07 posts), just behind
-   the two small **front stops**, with the VIN and GND leads out past its left end. **CAMERA0** is then on the right, and the board's angled corners point to the left
+1. Lay the carrier on its four pads, camera connectors down and at the front (towards the front shoulder plates), just
+   behind the two small **front stops**, with the VIN and GND leads out past its left end. **CAMERA0** is then on the right, and the board's angled corners point to the left
    side rail.
 2. Put an M3 washer on each of four <Hw>M3×8</Hw> and screw them into the four clamp posts, two beside each short edge
    of the carrier. They cut their own thread in the pilot holes. Tighten until the washers just grip the board: snug,
@@ -104,10 +111,8 @@ the board, and its washer overlaps the board's edge by about 1 mm.
 3. Press the UNO Q onto the carrier's two long connectors, its outline over the carrier's: angled corners to the
    left, USB-C to the right. Push over the pads, not in the middle of the board.
 4. Plug the IMU cable into the UNO Q's **Qwiic socket**, on the board's left edge, now: the shield covers it once it's
-   on. Run the cable forwards along the left side, across the plate in front of the board stack and the front stops,
-   and back to the IMU. It crosses **over** the two camera cables in the gap between the front stops and the SZBK07
-   posts; keep it there, not under the SZBK07, where the clearance belongs to the camera cables. If it ends up in the
-   wrong place later, unplug it at the IMU and feed it through: nothing needs unscrewing.
+   on. Run the cable back along the left side, between the board stack and the left side rail, to the IMU's front
+   socket.
 
 </Steps>
 
@@ -115,7 +120,8 @@ the board, and its washer overlaps the board's edge by about 1 mm.
 
 <Steps>
 
-5. Press the servo shield onto the UNO Q, servo plugs pointing forwards. The IMU cable passes under the servo plugs.
+5. Press the servo shield onto the UNO Q, servo plugs pointing forwards. Leave the space in front of them clear: the
+   servo leads plug in there later.
 
 </Steps>
 
@@ -123,39 +129,33 @@ No USB-C cable stays in the robot: the UNO Q runs from the battery through VIN (
 Wi-Fi, which you set up on the bench. If you ever need it wired, for example to reflash it, take the top cover off and
 plug in for that session only.
 
-## 4. SZBK07
+## 4. Camera cables and SZBK07
 
-<Render id="camera-cables" caption="Camera cables flat along the plate, out through the front shoulder plates" start="exploded" />
+<Render id="camera-cables" caption="Camera cables flat on the plate in front of the board stack, out through the front shoulder plates" start="exploded" />
 
 <Steps>
 
-1. Lay the two camera cables flat along the plate towards the front and out through the front shoulder plates to the
-   head. The modelled route uses about 172 mm of each 200 mm cable, leaving about 28 mm to fold flat inside the
+1. Lay the two camera cables flat on the plate in front of the board stack and out through the front shoulder plates
+   to the head. The modelled route uses about 128 mm of each 200 mm cable, leaving about 70 mm to fold flat inside the
    shoulder box.
-2. Stick a strip of Kapton (or electrical) tape over the solder joints on the SZBK07's underside, above all under the
-   two terminal blocks. Their leads stick out about 3.5 mm; on the 6 mm posts that leaves about 2 mm over the cables,
-   and the tape keeps a sharp lead from ever rubbing through one.
 
 </Steps>
 
-<Render id="plate-szbk07" caption="SZBK07 onto its four posts over the camera cables, OUT end to the rear" start="exploded" />
+<Render id="plate-szbk07" caption="SZBK07 crossways onto its four posts at the rear, IN end to the left" start="exploded" />
 
 <Steps>
 
-3. Turn the SZBK07 so its **OUT** terminal block, with the three small capacitors and the two blue pots, faces the
-   **rear**, towards the board stack: that keeps the lead to the shield's V+ short. The **IN** terminal block, with the
-   two large capacitors and the small ON/OFF slide switch, faces the **front**. Seen from above, the pots end up at
-   the rear-left corner.
-4. Screw it onto its four posts over the cables with four <Hw>M3×8</Hw>. The screws thread into the pilot holes; no
-   nuts.
-5. Check the board's ON/OFF slide switch is at **ON**. It's easy to knock while handling the board, and in the OFF
+2. Turn the SZBK07 crossways, so its **IN** terminal block, with the two large capacitors and the small ON/OFF slide
+   switch, faces the **left** side rail, next to the slot at the rear-left corner that the battery lead comes up
+   through. The **OUT** terminal block, with the three small capacitors and the two blue pots, then faces **right**,
+   towards the shield's V+ terminal at the board stack's right-hand end. Seen from above, the pots end up at the
+   rear-right corner.
+3. Screw it onto its four posts with four <Hw>M3×8</Hw>. The screws thread into the pilot holes; no nuts.
+4. Check the board's ON/OFF slide switch is at **ON**. It's easy to knock while handling the board, and in the OFF
    position the servos get nothing.
 
 </Steps>
 
-<figure>
-	<img src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/photos/electronics/plate-done.jpg`} alt="The populated electronics plate in the frame, seen from above with the robot's front to the right: the blue servo shield on the board stack at the rear, the SZBK07 with its two finned heatsinks in front of it, the two orange camera cables running out under the SZBK07 through the front shoulder plate, and the small IMU board in the strip along the right side rail. The IMU cable runs from the left of the board stack, down through the gap between the stack and the SZBK07, to the IMU." width="1600" height="680" style="border-radius:0.4rem" />
-	<figcaption>The finished plate, front to the right: board stack at the rear, SZBK07 with its OUT end towards the stack, camera cables leaving at the front, IMU on the right, its cable crossing in the gap between the stack and the SZBK07.</figcaption>
-</figure>
+<Todo id="plate-done">The finished plate from above in the new layout: board stack at the front, SZBK07 crossways at the rear, IMU at the rear-left, camera cables leaving at the front.</Todo>
 
 <Done id="plate" label="Boards on the plate" />

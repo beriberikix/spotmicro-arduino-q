@@ -17,10 +17,10 @@ many vendors; check the specs in the notes before buying.
 | 12 | DS3218 servo, 20 kg, **180°**, 25T spline | Many DS3218 listings are 270°; check the angle. See [Servos](#servos). | [Miuzei 4-pack (buy 3)](https://www.amazon.com/dp/B0FH53CKCS) · [HOOYIJ 4-pack](https://www.amazon.com/dp/B0CJ7B2MBN) |
 | 12 | 25T six-arm servo horn (FSH6S type) | Often included with the servos. `Servohorn_6_B_Star` is a printable fallback. | [search](https://www.amazon.com/s?k=25T+servo+horn+aluminum) |
 | 48 | Servo rubber dampeners | Usually included with the servos. | - |
-| 4 | Servo extension cable, 10-15 cm | Lower-leg servos. | [search](https://www.amazon.com/s?k=servo+extension+cable+15cm) |
+| 10 | Servo extension cable, 15 cm | 4 on the knee servos, 6 on the rear legs' leads, which run the length of the body to the shield. | [search](https://www.amazon.com/s?k=servo+extension+cable+15cm) |
 | 12 | Small zip ties (about 100 mm) or Velcro straps | Bundling each leg's three servo leads. | [search](https://www.amazon.com/s?k=small+zip+ties+100mm) |
 | 1 | Adafruit MPU-6050 6-DoF accel and gyro, STEMMA QT / Qwiic | On four posts on the plate, held with four M2x5 self-tapping screws. Same chip and I2C address (0x68) as a GY-521. | [Adafruit 3886](https://www.adafruit.com/product/3886) |
-| 1 | STEMMA QT / Qwiic JST SH 4-pin cable, 200 mm | IMU to the UNO Q's Qwiic socket, routed round the front of the board stack (about 145 mm). | [Adafruit 4401](https://www.adafruit.com/product/4401) |
+| 1 | STEMMA QT / Qwiic JST SH 4-pin cable, 100 mm | IMU to the UNO Q's Qwiic socket, back along the left side of the board stack (about 60 mm). | [Adafruit 4210](https://www.adafruit.com/product/4210) |
 | 1 | 3S LiPo, about 5000-5200 mAh, 30C+, XT60, soft case, at most 130 x 50 x 32 mm | Hangs under the plate on two hook-and-loop straps; the bottom cover's floor is 34 mm below the plate. The reference build uses a Zeee 3S 5200 mAh 50C (measured 126 x 43 x 31.2 mm). | [search](https://www.amazon.com/s?k=3S+LiPo+5200mAh+soft+case+XT60) |
 | 2 | Hook-and-loop straps, 20 mm wide, about 250 mm long | Hold the battery, round its width, through the two battery rails. | [search](https://www.amazon.com/s?k=hook+and+loop+battery+strap+20mm) |
 | 1 | LiPo balance charger, 3S capable | Charging the battery. | [search](https://www.amazon.com/s?k=LiPo+balance+charger+3S) |

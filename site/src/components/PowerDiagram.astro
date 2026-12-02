@@ -26,12 +26,12 @@ const batteryIn: Wire = bench
 			labels: [[240, 68, '16 AWG red + black']],
 		}
 	: {
-			info: 'Battery lead: 16 AWG, 25 cm each of red and black, from the female XT60 under the plate, up through the rear-left slot, to the SZBK07\'s IN+ (red) and IN− (black). No switch in this lead: unplug the XT60 to cut the servos.',
+			info: 'Battery lead: 16 AWG, 12 cm each of red and black, from the female XT60 under the plate, up through the rear-left slot, to the SZBK07\'s IN+ (red) and IN− (black). No switch in this lead: unplug the XT60 to cut the servos.',
 			paths: [
 				['M215,80 L322,80', 'red', 4],
 				['M215,100 L322,100', 'black', 4],
 			],
-			labels: [[262, 68, '16 AWG · 25 cm']],
+			labels: [[262, 68, '16 AWG · 12 cm']],
 		};
 
 const robotOnly: Wire[] = [
@@ -43,12 +43,12 @@ const robotOnly: Wire[] = [
 		],
 	},
 	{
-		info: 'Button feed and LED ground: a 22 AWG pair, 35 cm each, run together from the SZBK07 back past the rear shoulder to the push button in the rear cover. Red from IN+ to the button\'s green C lead; black from the button\'s black LED− lead to IN−.',
+		info: 'Button feed and LED ground: a 22 AWG pair, 5 cm each, from the SZBK07 to the push button\'s own leads, which run back past the rear shoulder to the button in the rear cover. If the button\'s leads reach the SZBK07, skip the pair. Red from IN+ to the button\'s green C lead; black from the button\'s black LED− lead to IN−.',
 		paths: [
 			['M300,80 L300,320 L366,320', 'red', 2.5],
 			['M400,356 L307,356 L307,100', 'black', 2.5],
 		],
-		labels: [[292, 214, '22 AWG\nred + black\n35 cm each', 'end']],
+		labels: [[292, 214, '22 AWG\nred + black\n5 cm each', 'end']],
 	},
 	{
 		info: 'The button\'s own leads (19 mm latching button with an LED): green C (common) from the button feed; blue NO (normally open) and red LED+ twisted together into the VIN lead, so the LED lights when the UNO Q is on; black LED− to ground; yellow NC not used, cut short and insulated.',
@@ -61,9 +61,9 @@ const robotOnly: Wire[] = [
 		],
 	},
 	{
-		info: 'VIN lead: 22 AWG red, 30 cm, from the button\'s blue NO and red LED+ leads to the VIN pad on the Media Carrier (front-left corner), which feeds the UNO Q\'s VIN. The button only carries the UNO Q\'s current (well under 2 A).',
+		info: 'VIN lead: 22 AWG red, 11 cm, from the button\'s blue NO and red LED+ leads to the VIN pad on the Media Carrier (front-left corner), which feeds the UNO Q\'s VIN. The button only carries the UNO Q\'s current (well under 2 A).',
 		paths: [['M476,320 L545,320 L545,350 L592,350', 'red', 2.5]],
-		labels: [[512, 337, '22 AWG · 30 cm']],
+		labels: [[512, 337, '22 AWG · 11 cm']],
 	},
 	{
 		info: 'VIN ground: 22 AWG black, 15 cm, clamped into the SZBK07\'s IN− beside the 16 AWG wire, to the GND pad beside VIN on the Media Carrier.',
@@ -75,12 +75,12 @@ const robotOnly: Wire[] = [
 const servoRail: Wire = {
 	info: bench
 		? 'SZBK07 output to the shield\'s terminal block: 16 AWG, red OUT+ to V+, black OUT− to GND, as short as possible. Set and measure 6.0 V before connecting.'
-		: 'Servo rail: 16 AWG, 10 cm each, red from OUT+ to the shield\'s V+ and black from OUT− to GND (the lead from the bench rig, shortened). Set and measure 6.0 V before connecting.',
+		: 'Servo rail: 16 AWG, 12 cm each, red from OUT+ to the shield\'s V+ and black from OUT− to GND (the lead from the bench rig, shortened). Set and measure 6.0 V before connecting.',
 	paths: [
 		['M508,80 L584,80', 'red', 4],
 		['M508,100 L584,100', 'black', 4],
 	],
-	labels: [[546, bench ? 68 : 56, bench ? '16 AWG' : '16 AWG\n10 cm']],
+	labels: [[546, bench ? 68 : 56, bench ? '16 AWG' : '16 AWG\n12 cm']],
 };
 
 const benchOnly: Wire[] = [

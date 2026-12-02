@@ -7,6 +7,7 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 import Done from '../../../components/Done.astro';
 import PowerDiagram from '../../../components/PowerDiagram.astro';
 import PowerRouting from '../../../components/PowerRouting.astro';
+import Todo from '../../../components/Todo.astro';
 
 Power comes from a 3S LiPo (12.6 V full, about 10.5 V when it needs charging) through one XT60 and splits in two:
 
@@ -17,20 +18,22 @@ Power comes from a 3S LiPo (12.6 V full, about 10.5 V when it needs charging) th
   Carrier and cameras. The IMU and the shield's logic run from the UNO Q's 3.3 V.
 
 Cut these before you start. The lengths are measured along the routes in the CAD, plus a few centimetres to strip,
-tin and tidy; trim them to fit as you go.
+tin and tidy; trim them to fit as you go. The three wires to the button assume it comes with its own leads about
+15 cm long, as the reference build's does: they cover most of the way, so the wires only bridge the rest. With
+shorter button leads, add the difference.
 
 | Wire | Colour | Gauge | From → to | Cut |
 | --- | --- | --- | --- | --- |
-| Battery positive | Red | 16 AWG | Female XT60 **+** under the plate → up the rear-left slot → SZBK07 **IN+** | 25 cm |
-| Battery ground | Black | 16 AWG | Female XT60 **−** under the plate → up the rear-left slot → SZBK07 **IN−** | 25 cm |
-| Button feed | Red | 22 AWG | SZBK07 **IN+** → back past the rear shoulder → button's **green** (C) lead | 35 cm |
-| Button LED ground | Black | 22 AWG | Button's **black** (LED−) lead → back with the feed → SZBK07 **IN−** | 35 cm |
-| VIN lead | Red | 22 AWG | Media Carrier **VIN** pad → button's **blue** (NO) and **red** (LED+) leads (soldered on in [Electronics plate](../plate/)) | 30 cm |
+| Battery positive | Red | 16 AWG | Female XT60 **+** under the plate → up the rear-left slot → SZBK07 **IN+** | 12 cm |
+| Battery ground | Black | 16 AWG | Female XT60 **−** under the plate → up the rear-left slot → SZBK07 **IN−** | 12 cm |
+| Button feed | Red | 22 AWG | SZBK07 **IN+** → back past the rear shoulder → button's **green** (C) lead | 5 cm |
+| Button LED ground | Black | 22 AWG | Button's **black** (LED−) lead → back with the feed → SZBK07 **IN−** | 5 cm |
+| VIN lead | Red | 22 AWG | Media Carrier **VIN** pad → button's **blue** (NO) and **red** (LED+) leads (soldered on in [Electronics plate](../plate/)) | 11 cm |
 | VIN ground | Black | 22 AWG | Media Carrier **GND** pad → SZBK07 **IN−** (soldered on in [Electronics plate](../plate/)) | 15 cm |
-| Servo rail positive | Red | 16 AWG | SZBK07 **OUT+** → shield terminal block **V+** | 10 cm |
-| Servo rail ground | Black | 16 AWG | SZBK07 **OUT−** → shield terminal block **GND** | 10 cm |
+| Servo rail positive | Red | 16 AWG | SZBK07 **OUT+** → shield terminal block **V+** | 12 cm |
+| Servo rail ground | Black | 16 AWG | SZBK07 **OUT−** → shield terminal block **GND** | 12 cm |
 
-In all: about 70 cm of 16 AWG (35 cm red, 35 cm black) and 115 cm of 22 AWG (65 cm red, 50 cm black).
+In all: about 50 cm of 16 AWG (25 cm red, 25 cm black) and 36 cm of 22 AWG (16 cm red, 20 cm black).
 
 <PowerDiagram mode="robot" />
 
@@ -43,8 +46,9 @@ The diagram above shows what connects to what. This one shows where each wire ac
 1. Solder the female XT60 to a 16 AWG lead for the battery side. The battery lead runs **under the plate**, beside the
    battery, and up through the **slot at the rear-left corner**.
 2. Run that lead straight to the SZBK07's **IN+** and **IN−**, with no switch in it.
-3. Into the same two terminals, alongside the 16 AWG wires, clamp the 35 cm red 22 AWG button feed into **IN+**, and
-   the carrier's black **GND** lead plus a 35 cm black 22 AWG LED ground into **IN−**.
+3. Into the same two terminals, alongside the 16 AWG wires, clamp the 5 cm red 22 AWG button feed into **IN+**, and
+   the carrier's black **GND** lead plus a 5 cm black 22 AWG LED ground into **IN−**. If the button's own green and
+   black leads reach the terminals, skip these two short wires and clamp the button's leads straight in.
 4. Run the red feed and the black LED ground together back past the rear shoulder to the push button in the rear
    cover, and join the button's leads (solder and heat-shrink each joint):
    - **green** (C, common) to the red button feed;
@@ -91,9 +95,6 @@ Stop and charge at about 3.5 V per cell (10.5 V for the pack). That protects the
 SZBK07's 9 V minimum for a 6.0 V output.
 </Aside>
 
-<figure>
-	<img src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/photos/electronics/power-wiring.jpg`} alt="The body from above, front at the top: the SZBK07 at the front with its IN terminals towards the front shoulder and its OUT terminals at the rear, the servo shield on the board stack behind it, and the IMU to its right. Red and black power wires leave the SZBK07's IN terminals, run as one bundle down the left side of the plate past the board stack, and pass through the opening in the rear shoulder plate towards the rear cover." width="649" height="1400" loading="lazy" style="border-radius:0.4rem;max-width:22rem" />
-	<figcaption>The power wiring in the body, front at the top: the wires leave the SZBK07's IN terminals, run as one bundle down the left side, and go out through the rear shoulder's opening to the button.</figcaption>
-</figure>
+<Todo id="power-wiring">The power wiring in the new layout, from above: battery lead up the rear-left slot straight into the SZBK07's IN terminals, the button wires leaving through the rear shoulder, the VIN leads running back along the left side from the carrier, and the servo rail forward along the right side.</Todo>
 
 <Done id="power" label="Power wired and checked with the meter" />
