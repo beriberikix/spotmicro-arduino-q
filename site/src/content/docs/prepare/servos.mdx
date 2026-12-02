@@ -62,7 +62,8 @@ To install the whole app from a terminal instead of App Lab's import, copy the z
 
 At power-up every output is **off**, so nothing moves until you press a button or type a command. The web page's
 **Test servos** tab has a **Test** and an **Off** button for each channel, and a red **All servos off** button is
-always at the top. In App Lab's **Console → Serial Monitor** you can type the same things as commands, then Enter:
+always at the top. Once the legs are on the body, the **Sequences** tab moves the whole robot slowly: **Legs straight
+down**, and a **Joint check** that moves each joint in turn. In App Lab's **Console → Serial Monitor** you can type the same things as commands, then Enter:
 
 | Command | Does |
 | ------- | ---- |
@@ -73,7 +74,9 @@ always at the top. In App Lab's **Console → Serial Monitor** you can type the 
 | `a 4` | Assembly angle for channel 4 only |
 | `s 4 120` | Channel 4 to 120° |
 | `u 4 1600` | Channel 4 to a 1600 µs pulse |
-| `o` / `o 4` | Outputs off (all / one): the pulses stop and the servo goes limp, but V+ stays powered. Switch off the servo supply to cut power. Don't turn horns by hand: back-driving strains the gears |
+| `o` / `o 4` | Outputs off (all / one): the pulses stop, but a DS3218 keeps holding its last position while V+ is powered. Switch off the servo supply (the SZBK07's switch, or the bench supply) to make it go limp. Don't turn horns by hand while it holds: back-driving strains the gears |
+| `d` | Legs straight down, moving slowly (for a built robot on its stand) |
+| `x` | Stop a slow move where it is |
 
 ## Test each servo
 

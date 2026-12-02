@@ -51,7 +51,7 @@ ui.on_disconnect(() => {
 });
 
 const waiting = {};
-for (const t of ['set', 'off', 'test', 'state_get', 'state_set']) {
+for (const t of ['set', 'off', 'test', 'move', 'stop', 'moving', 'state_get', 'state_set']) {
   ui.on_message(`${t}_response`, (data) => {
     const q = waiting[t];
     if (q && q.length) q.shift()(data);
@@ -78,7 +78,7 @@ function status(text, bad) {
   statusEl.textContent = text;
   statusEl.style.color = bad ? 'var(--danger)' : '';
 }
-document.querySelector('#all-off').onclick = () => off(-1);
+document.querySelector('#all-off').onclick = () => { seq.cancel = true; off(-1); };
 
 // ---------------------------------------------------------------- tiny DOM helpers
 function el(tagName, attrs = {}, ...kids) {
@@ -239,6 +239,128 @@ pages.install = {
       pair('Front pair', ['FL', 'FR']), pair('Rear pair', ['RL', 'RR'])];
   },
 };
+
+pages.sequences = {
+  title: 'Sequences',
+  guide: '/next/power-on/',
+  render() {
+    const cards = SEQUENCES.map((q) => el('div', { class: 'card' },
+      el('h3', {}, q.name),
+      el('p', {}, q.about),
+      seq.running === q.id
+        ? [el('p', { class: 'note' }, seq.step || 'Starting…'), btn('Stop', stopSequence, 'btn danger')]
+        : btn('Run', () => runSequence(q), seq.running ? 'btn ghost' : 'btn')));
+    return [
+      el('p', { class: 'lead' }, 'Slow, whole-robot moves for checking the legs once they are on the body. Put the robot on its stand with the legs hanging free, the servo supply on, and nothing in the way.'),
+      el('p', { class: 'note' }, 'Stop holds the legs where they are. All servos off stops the pulses, but DS3218s keep holding their position: to make the legs go limp, switch the SZBK07 off. A joint this tool hasn\'t moved since the app started has no known position, so the first move takes it straight to its target, one joint at a time.'),
+      ...cards,
+    ];
+  },
+};
+
+// Poses: twelve angles in channel order (FL shoulder, hip, knee, FR …, RL …, RR …).
+function straightDown() {
+  const t = [];
+  for (const leg of LEGS) {
+    const hip = state[`hip_down_${side(leg)}`] ?? ANGLE.hipDown(leg)[0];
+    // knees: fully open is the other end of travel from the folded assembly angle
+    t.push(90, hip, isLeft(leg) ? 0 : 180);
+  }
+  return t;
+}
+const only = (c, deg, base) => base.map((d, i) => (i === c ? deg : d));
+
+const SEQUENCES = [
+  {
+    id: 'down',
+    name: 'Legs straight down',
+    about: 'Every leg hanging straight down: shoulders at 90°, upper legs vertical (the hips\' straight-down angle from the Hip joint tab), lower legs straight on from them. All twelve joints move together at 30°/s and arrive at the same time.',
+    steps: () => [{ label: 'Moving to legs straight down', targets: straightDown(), speed: 30, hold: 0 }],
+  },
+  {
+    id: 'check',
+    name: 'Joint check',
+    about: 'Legs straight down first, then each joint in turn, leg by leg, moves towards the middle of its travel and back (20°, shoulders 15°). Watch that each one moves the joint you expect, smoothly, without rubbing or catching a cable.',
+    steps: () => {
+      const base = straightDown();
+      const out = [{ label: 'Moving to legs straight down', targets: base, speed: 30, hold: 500 }];
+      for (const leg of LEGS) for (const joint of ['shoulder', 'hip', 'knee']) {
+        const c = ch(leg, joint);
+        const step = joint === 'shoulder' ? 15 : 20;  // shoulders swing the whole leg sideways: keep it small
+        const d = base[c] + (base[c] <= 90 ? step : -step);
+        out.push({ label: `${tag(leg, joint)} (channel ${c}) to ${d}°`, targets: only(c, d, base), speed: 30, hold: 300 });
+        out.push({ label: `${tag(leg, joint)} back to ${base[c]}°`, targets: base, speed: 30, hold: 300 });
+      }
+      return out;
+    },
+  },
+];
+
+// Simple walking-like gait for a robot on its stand: no inverse kinematics, just fixed joint offsets from legs
+// straight down. Diagonal pairs take turns: one pair lifts (knee bends) and swings forward while the other pushes
+// back, then puts its feet down, then the pairs swap. Offsets are in "leg" terms; the sign flips for right legs because
+// their servos are mirrored (left +, right -), the same way the hips' standing angle is 120 left / 60 right.
+// If the robot "walks" backwards, flip GAIT.forward.
+const GAIT = { forward: 1, swing: 12, kneeDown: 15, kneeUp: 45, speed: 15, cycles: 3 };
+const PAIR_A = ['FL', 'RR'];
+function gaitPose(aHip, aKnee, bHip, bKnee) {
+  const down = straightDown();
+  return LEGS.flatMap((leg) => {
+    const sign = isLeft(leg) ? 1 : -1;
+    const [hip, knee] = PAIR_A.includes(leg) ? [aHip, aKnee] : [bHip, bKnee];
+    const i = LEGS.indexOf(leg) * 3;
+    return [down[i], down[i + 1] + sign * GAIT.forward * hip, down[i + 2] + sign * knee];
+  });
+}
+SEQUENCES.push({
+  id: 'walk',
+  name: 'Walking (very slow)',
+  about: `A very basic walking motion with the robot on its stand: no balance or foot placement, just the diagonal pairs (FL + RR, then FR + RL) taking turns to lift and swing forward while the other pair pushes back. ${GAIT.cycles} steps per pair at ${GAIT.speed}°/s, about half a minute.`,
+  steps: () => {
+    const { swing: w, kneeDown: kd, kneeUp: ku, speed } = GAIT;
+    const out = [{ label: 'Moving to the start pose', targets: gaitPose(0, kd, 0, kd), speed, hold: 500 }];
+    for (let i = 1; i <= GAIT.cycles; i++) {
+      out.push({ label: `Step ${i}: FL + RR lift and swing forward`, targets: gaitPose(w, ku, -w, kd), speed, hold: 0 });
+      out.push({ label: `Step ${i}: FL + RR down`, targets: gaitPose(w, kd, -w, kd), speed, hold: 200 });
+      out.push({ label: `Step ${i}: FR + RL lift and swing forward`, targets: gaitPose(-w, kd, w, ku), speed, hold: 0 });
+      out.push({ label: `Step ${i}: FR + RL down`, targets: gaitPose(-w, kd, w, kd), speed, hold: 200 });
+    }
+    out.push({ label: 'Back to the start pose', targets: gaitPose(0, kd, 0, kd), speed, hold: 0 });
+    return out;
+  },
+});
+
+const seq = { running: null, step: '', cancel: false };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function runSequence(q) {
+  if (seq.running) return;
+  seq.running = q.id; seq.cancel = false; render();
+  try {
+    for (const s of q.steps()) {
+      if (seq.cancel) break;
+      seq.step = s.label; render();
+      if (!(await command('move', { targets: s.targets, speed: s.speed }, s.label))) break;
+      await sleep(300);
+      for (;;) {  // wait for the sketch to finish this move
+        if (seq.cancel) break;
+        const r = await request('moving');
+        if (!r || r.ok === false) { status('Lost the sketch while waiting for the move', true); seq.cancel = true; break; }
+        if (!r.result) break;
+        await sleep(250);
+      }
+      if (s.hold && !seq.cancel) await sleep(s.hold);
+    }
+    status(seq.cancel ? `${q.name}: stopped` : `${q.name}: done`);
+  } finally {
+    seq.running = null; seq.step = ''; render();
+  }
+}
+
+async function stopSequence() {
+  seq.cancel = true;
+  await command('stop', {}, 'Stopped');
+}
 
 // ---------------------------------------------------------------- shell
 function render() {
