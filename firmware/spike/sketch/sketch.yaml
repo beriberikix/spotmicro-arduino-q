@@ -1,0 +1,8 @@
+profiles:
+  default:
+    platforms:
+      - platform: arduino:zephyr
+    libraries:
+      - dir: ../libs/leika
+      - dir: ../libs/leika_unoq
+default_profile: default

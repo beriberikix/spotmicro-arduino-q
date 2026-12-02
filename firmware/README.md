@@ -1,7 +1,9 @@
 # Firmware
 
-Not started. The plan is to port [Leika](https://github.com/runeharlyk/SpotMicroESP32-Leika)
-(ESP-IDF/FreeRTOS on an ESP32) to the UNO Q.
+Porting [Leika](https://github.com/runeharlyk/SpotMicroESP32-Leika) (ESP-IDF/FreeRTOS on an ESP32) to the UNO Q is
+under way. The first step, [`spike/`](spike/README.md), showed that Leika's motion code runs on the microcontroller
+at 100 Hz using a third of each tick, so the control loop stays there. `servo_tool/` is the assembly helper the
+build guide uses.
 
 The UNO Q has two processors:
 
