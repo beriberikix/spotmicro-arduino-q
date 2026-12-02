@@ -44,5 +44,7 @@ jobs:
             ~/Arduino/libraries
           key: arduino-${{ hashFiles('firmware/*/sketch/sketch.yaml') }}
       # The sketch's profile (sketch.yaml) names the core and libraries, as App Lab builds it.
+      # A profile that names the platform without a version doesn't install it, so install the core first.
       - run: arduino-cli core update-index
+      - run: arduino-cli core install arduino:zephyr
       - run: arduino-cli compile --profile default ${{ matrix.sketch }}
