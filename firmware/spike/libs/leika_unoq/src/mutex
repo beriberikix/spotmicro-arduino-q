@@ -1,0 +1,23 @@
+// UNO Q: the Zephyr toolchain's libstdc++ is built without gthreads, so <mutex> has lock_guard and unique_lock but
+// no std::mutex. This wraps the real header and adds std::mutex and std::recursive_mutex on Zephyr's k_mutex
+// (which is itself recursive). It is found first because the leika_unoq library is on the include path.
+#pragma once
+#include_next <mutex>
+#ifndef _GLIBCXX_HAS_GTHREADS
+#include <zephyr/kernel.h>
+namespace std {
+class mutex {
+  public:
+    mutex() noexcept { k_mutex_init(&_m); }
+    mutex(const mutex &) = delete;
+    mutex &operator=(const mutex &) = delete;
+    void lock() { k_mutex_lock(&_m, K_FOREVER); }
+    bool try_lock() { return k_mutex_lock(&_m, K_NO_WAIT) == 0; }
+    void unlock() { k_mutex_unlock(&_m); }
+
+  private:
+    k_mutex _m;
+};
+class recursive_mutex : public mutex {};
+}  // namespace std
+#endif

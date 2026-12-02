@@ -1,0 +1,10 @@
+// UNO Q: the Arduino core compiles sketches as C++17 and App Lab offers no way to change it, but Leika's motion code
+// uses std::lerp (C++20). This wraps the real <cmath> and adds a float overload when the language is older
+// (picolibc already declares a C lerp(double, double, double), which <cmath> brings into std).
+#pragma once
+#include_next <cmath>
+#if __cplusplus < 202002L
+namespace std {
+constexpr float lerp(float a, float b, float t) noexcept { return a + t * (b - a); }
+}  // namespace std
+#endif

@@ -16,3 +16,6 @@ __pycache__/
 # Generated MakerWorld project (rebuild with scripts/build_makerworld_3mf.py)
 /makerworld/*.3mf
 /makerworld/*_slice_result.json
+
+# App Lab app data written on the board
+/firmware/*/data/
