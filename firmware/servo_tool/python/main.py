@@ -4,6 +4,9 @@
 #   set {ch, deg}  -> set_angle(ch, deg)
 #   off {ch}       -> set_off(ch), ch -1 = every output
 #   test {ch}      -> test_sweep(ch)
+#   move {targets, speed} -> move("a0,a1,...,a11", speed): slow move, -1 leaves a joint alone
+#   stop {}        -> move_stop()
+#   moving {}      -> moving(): 1 while a slow move runs
 # It also keeps a little state the guide steps need (which straight-down angle worked for the hips on each side)
 # in data/servo_tool.json, so the check is only needed once per side.
 #
@@ -49,8 +52,7 @@ def channel(data):
 
 def bridge(fn, *args):
     try:
-        Bridge.call(fn, *args)
-        return {"ok": True}
+        return {"ok": True, "result": Bridge.call(fn, *args)}
     except Exception as e:  # the sketch isn't running, or the call timed out
         logger.warning(f"{fn}{args} failed: {e}")
         return {"ok": False, "error": str(e)}
@@ -75,6 +77,23 @@ def on_test(sid, data):
     return bridge("test_sweep", ch)
 
 
+def on_move(sid, data):
+    targets = [float(t) for t in data["targets"]]
+    if len(targets) != 12:
+        return {"ok": False, "error": "need 12 targets"}
+    csv = ",".join("-1" if t < 0 else f"{min(180.0, t):.1f}" for t in targets)
+    speed = max(5, min(120, int(data.get("speed", 30))))
+    return bridge("move", csv, speed)
+
+
+def on_stop(sid, data):
+    return bridge("move_stop")
+
+
+def on_moving(sid, data):
+    return bridge("moving")
+
+
 def on_state_get(sid, data):
     with _lock:
         return load_state()
@@ -91,6 +110,9 @@ def on_state_set(sid, data):
 ui.on_message("set", on_set)
 ui.on_message("off", on_off)
 ui.on_message("test", on_test)
+ui.on_message("move", on_move)
+ui.on_message("stop", on_stop)
+ui.on_message("moving", on_moving)
 ui.on_message("state_get", on_state_get)
 ui.on_message("state_set", on_state_set)
 

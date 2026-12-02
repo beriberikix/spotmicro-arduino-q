@@ -18,7 +18,17 @@
 //   t <ch>         test: sweep one channel 45-135 deg twice, then back to 90
 //   o              all outputs off (servos go limp)
 //   o <ch>         one output off
+//   d              legs straight down, moving slowly (shoulders 90, hips L60/R120, knees L0/R180)
+//   x              stop a slow move where it is
 // Nothing moves until you type a command: at power-up every output is off.
+//
+// "Off" stops the pulses on a channel. DS3218s keep holding their last position without pulses, so the legs stay
+// stiff until the servo supply (the SZBK07's switch or the XT60) is off.
+//
+// Slow moves: the page or the 'd' command sets a target for each joint, and loop() eases every joint from where it
+// is to its target together, so they all arrive at once. The sketch remembers each joint's last commanded angle
+// (a DS3218 holds there even after "off"); a joint it hasn't moved since start-up has no known position, so it goes
+// straight to its target first, one joint at a time.
 //
 // MIT License, see ../../LICENSE.
 
@@ -50,13 +60,100 @@ uint16_t degToUs(float deg) {
   return US_MIN + (uint16_t)(deg * (US_MAX - US_MIN) / 180.0f + 0.5f);
 }
 
+float pos[CHANNELS];  // last commanded angle per channel, -1 = unknown (not moved since start-up)
+
 void setUs(uint8_t ch, uint16_t us) {
   pwm.writeMicroseconds(ch, us);
+  if (ch < CHANNELS) pos[ch] = (us - US_MIN) * 180.0f / (US_MAX - US_MIN);
+}
+
+void setDeg(uint8_t ch, float deg) {
+  deg = constrain(deg, 0.0f, 180.0f);
+  pwm.writeMicroseconds(ch, US_MIN + (uint16_t)(deg * (US_MAX - US_MIN) / 180.0f + 0.5f));
+  if (ch < CHANNELS) pos[ch] = deg;
 }
 
 void off(uint8_t ch) {
-  pwm.setPWM(ch, 0, 4096);  // full off: no pulses, the servo goes limp
+  pwm.setPWM(ch, 0, 4096);  // full off: no pulses. A DS3218 still holds its position until its power is cut.
 }
+
+// ---- slow moves, run from loop()
+// Two phases: first every joint in the move whose position is unknown goes straight to its target, one every 0.4 s;
+// then all of them ease from where they are to their targets together.
+bool moving = false;
+bool snapping = false;
+float moveFrom[CHANNELS], moveTo[CHANNELS];  // moveTo -1 = channel not part of the move
+float moveSpeed;
+uint32_t moveStart, moveMs, lastStep;
+
+void stopMove(const char *why) {
+  if (!moving) return;
+  moving = snapping = false;
+  Monitor.print("  move stopped (");
+  Monitor.print(why);
+  Monitor.println(")");
+}
+
+// targets[ch] in degrees, -1 to leave a channel alone; speed in degrees per second for the joint that moves furthest.
+void startMove(const float *targets, float speed) {
+  moveSpeed = constrain(speed, 5.0f, 120.0f);
+  for (uint8_t i = 0; i < CHANNELS; i++) moveTo[i] = targets[i] < 0 ? -1 : constrain(targets[i], 0.0f, 180.0f);
+  moving = snapping = true;
+  lastStep = millis() - 1000;
+}
+
+void beginEase() {
+  snapping = false;
+  float far = 0;
+  for (uint8_t i = 0; i < CHANNELS; i++) {
+    if (moveTo[i] < 0) continue;
+    moveFrom[i] = pos[i];
+    far = max(far, fabsf(moveTo[i] - moveFrom[i]));
+  }
+  moveMs = (uint32_t)(far / moveSpeed * 1000.0f);
+  moveStart = lastStep = millis();
+  Monitor.print("  slow move: ");
+  Monitor.print(moveMs);
+  Monitor.println(" ms");
+  if (moveMs == 0) {
+    moving = false;
+    Monitor.println("  slow move done");
+  }
+}
+
+void stepMove() {
+  if (!moving) return;
+  uint32_t now = millis();
+  if (snapping) {
+    if (now - lastStep < 400) return;
+    lastStep = now;
+    for (uint8_t i = 0; i < CHANNELS; i++) {
+      if (moveTo[i] >= 0 && pos[i] < 0) {
+        Monitor.print("  ch ");
+        Monitor.print(i);
+        Monitor.println(" position unknown, moving it directly");
+        setDeg(i, moveTo[i]);
+        return;  // one per 0.4 s
+      }
+    }
+    beginEase();
+    return;
+  }
+  if (now - lastStep < 20) return;  // one update per 50 Hz frame is plenty
+  lastStep = now;
+  float t = min(1.0f, (now - moveStart) / (float)moveMs);
+  float e = t * t * (3 - 2 * t);  // ease in and out
+  for (uint8_t i = 0; i < CHANNELS; i++)
+    if (moveTo[i] >= 0) setDeg(i, moveFrom[i] + (moveTo[i] - moveFrom[i]) * e);
+  if (t >= 1.0f) {
+    moving = false;
+    Monitor.println("  slow move done");
+  }
+}
+
+// Legs straight down: shoulders 90, upper legs hanging straight down (hips L60/R120, the angles the hips were fitted
+// at), lower legs straight on from them (knees fully open: L0/R180).
+const float STRAIGHT_DOWN[CHANNELS] = {90, 60, 0, 90, 120, 180, 90, 60, 0, 90, 120, 180};
 
 void report(uint8_t ch, int deg) {
   Monitor.print("  ch ");
@@ -78,7 +175,9 @@ void help() {
   Monitor.println("  s ch deg     set angle 0-180");
   Monitor.println("  u ch us      set pulse 500-2500 us");
   Monitor.println("  t ch         test sweep");
-  Monitor.println("  o [ch]       outputs off (all, or one channel)");
+  Monitor.println("  o [ch]       outputs off (all, or one channel); DS3218s keep holding until servo power is cut");
+  Monitor.println("  d            legs straight down, slowly");
+  Monitor.println("  x            stop a slow move");
   Monitor.println("Channel map (assembly angle):");
   for (uint8_t i = 0; i < CHANNELS; i++) {
     Monitor.print("  ");
@@ -116,6 +215,7 @@ void handle(String line) {
   line.trim();
   if (line.length() == 0) return;
   char cmd = tolower(line.charAt(0));
+  if (cmd != 'h' && cmd != '?') stopMove("new command");
   String rest = line.substring(1);
   rest.trim();
   int space = rest.indexOf(' ');
@@ -169,6 +269,12 @@ void handle(String line) {
       if (!validChannel(a)) break;
       sweep(a);
       break;
+    case 'd':
+      Monitor.println("Legs straight down, slowly:");
+      startMove(STRAIGHT_DOWN, 30);
+      break;
+    case 'x':
+      break;  // stopMove() above already did it
     case 'o':
       if (hasA) {
         if (!validChannel(a)) break;
@@ -190,12 +296,14 @@ void handle(String line) {
 // share the I2C bus with a command from the Serial Monitor.
 void rpcSetAngle(int ch, int deg) {
   if (ch < 0 || ch >= CHANNELS) return;
+  stopMove("web");
   deg = constrain(deg, 0, 180);
   setUs(ch, degToUs(deg));
   report(ch, deg);
 }
 
 void rpcOff(int ch) {
+  stopMove("off");
   if (ch < 0) {
     for (uint8_t i = 0; i < 16; i++) off(i);
     Monitor.println("  all outputs off (web)");
@@ -207,7 +315,27 @@ void rpcOff(int ch) {
   }
 }
 
+// targets: twelve comma-separated angles, -1 to leave a joint alone. speed: degrees per second.
+void rpcMove(String targets, int speed) {
+  float t[CHANNELS];
+  int from = 0;
+  for (uint8_t i = 0; i < CHANNELS; i++) {
+    int comma = targets.indexOf(',', from);
+    String part = comma < 0 ? targets.substring(from) : targets.substring(from, comma);
+    t[i] = part.length() ? part.toFloat() : -1;
+    from = comma < 0 ? targets.length() : comma + 1;
+  }
+  stopMove("new move");
+  startMove(t, speed);
+}
+
+void rpcStop() { stopMove("web"); }
+
+// 1 while a slow move is running, so the page knows when to start the next step.
+int rpcMoving() { return moving ? 1 : 0; }
+
 void rpcTestSweep(int ch) {
+  stopMove("web");
   if (ch >= 0 && ch < CHANNELS) pendingSweep = ch;  // the sweep takes ~3 s: run it from loop(), not inside the call
 }
 
@@ -217,6 +345,10 @@ void setup() {
   Bridge.provide_safe("set_angle", rpcSetAngle);
   Bridge.provide_safe("set_off", rpcOff);
   Bridge.provide_safe("test_sweep", rpcTestSweep);
+  Bridge.provide_safe("move", rpcMove);
+  Bridge.provide_safe("move_stop", rpcStop);
+  Bridge.provide_safe("moving", rpcMoving);
+  for (uint8_t i = 0; i < CHANNELS; i++) pos[i] = -1;
   // Let the Bridge finish starting before the first I2C traffic. Without this wait, the arduino:zephyr 1.1.0 core
   // crashes here (LED 3 flashes SOS, the Serial Monitor stays blank and no servo moves).
   delay(3000);
@@ -242,4 +374,5 @@ void loop() {
     pendingSweep = -1;
     sweep(ch);
   }
+  stepMove();
 }
