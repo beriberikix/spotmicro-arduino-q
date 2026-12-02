@@ -1,9 +1,0 @@
-# motion_spike: Phase 0 of the Leika port. Runs Leika's motion code at 100 Hz on the microcontroller and measures
-# the loop and the Bridge. Bench only: no servo moves (the PCA9685 is kept asleep).
-name: motion_spike
-icon: ⏱️
-description: Times Leika's motion code on the UNO Q and measures the Bridge.
-
-ports: []
-
-bricks: []

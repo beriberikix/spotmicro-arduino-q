@@ -1,0 +1,48 @@
+name: Firmware
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'firmware/**'
+      - 'scripts/sync_leika.py'
+      - '.github/workflows/firmware.yml'
+  pull_request:
+    paths:
+      - 'firmware/**'
+      - 'scripts/sync_leika.py'
+      - '.github/workflows/firmware.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  leika-copy:
+    name: Leika copy matches upstream
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: python3 scripts/sync_leika.py --check
+
+  build:
+    name: Build ${{ matrix.sketch }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sketch: [firmware/spot/sketch, firmware/servo_tool/sketch]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Cache the Arduino cores and libraries
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: arduino-${{ hashFiles('firmware/*/sketch/sketch.yaml') }}
+      # The sketch's profile (sketch.yaml) names the core and libraries, as App Lab builds it.
+      - run: arduino-cli core update-index
+      - run: arduino-cli compile --profile default ${{ matrix.sketch }}
