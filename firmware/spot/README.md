@@ -53,7 +53,8 @@ Robot on the helper stand, legs free, servo supply on. In the Serial Monitor:
    | `j 1 20` | the upper leg **forwards** (knee towards the head) |
    | `j 2 40` | the lower leg folds **forwards** (foot towards the head) |
 
-   `z` brings the legs back straight down. Note any joint that goes the wrong way: its direction in `robot.h` flips.
+   Each `j` moves only the joint it names; the others stay where they are. `j <joint> 0` puts one joint back, `z`
+   all of them. Note any joint that goes the wrong way: its direction in `robot.h` flips.
 3. `x`: servos off.
 
 Then `r` (rest), `s` (stand) and `w` with `i 0 0.3 0 0` (a slow trot forward for 3 s) on the stand, and `d` to

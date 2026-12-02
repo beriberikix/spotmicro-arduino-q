@@ -13,8 +13,9 @@
 //   set_gait(g)              0 trot, 1 crawl, 2 auto
 //   set_input(lx, ly, rx, ry, height, speed, s1)   sticks -1..1, the rest 0..1, as floats. Resend at least every
 //                            0.5 s while a stick is off centre: Leika stops the walk when it goes quiet.
-//   jog(joint, deg)          servos on, every leg straight down (Leika's zero), one joint at deg (IK degrees);
-//                            joint -1 for all straight down. Only while deactivated. Moves slowly.
+//   jog(joint, deg)          servos on; one joint to deg (IK degrees), the others stay where the jog left them.
+//                            The jog starts with every leg straight down (Leika's zero); joint -1 puts them all back
+//                            there. Only while deactivated. Moves slowly.
 //   jog_off()                servos off (from the jog)
 //   set_trim(joint, deg)     servo degrees added to one joint (-30..30)
 //   imu_motion(on)           give the IMU to the motion code (stand levelling, fall detection). Off until levelled.
@@ -106,6 +107,7 @@ void control(void *, void *, void *) {
   bool jogging = false;
   int jogJoint = -1;
   float jogDeg = 0;
+  float jogTargets[12] = {};  // IK degrees, held between jog requests
   ImuSample latest{};
   Snapshot s;
 
@@ -126,6 +128,9 @@ void control(void *, void *, void *) {
       if (jogRequest.pending) {
         jogRequest.pending = false;
         if (jogRequest.on && !motion.isActive()) {
+          if (!jogging || jogRequest.joint < 0)
+            for (float &t : jogTargets) t = 0;  // a new jog, or z: every leg straight down
+          if (jogRequest.joint >= 0) jogTargets[jogRequest.joint] = jogRequest.deg;
           jogging = true;
           jogJoint = jogRequest.joint;
           jogDeg = jogRequest.deg;
@@ -154,8 +159,8 @@ void control(void *, void *, void *) {
     }
 
     if (jogging) {
-      float targets[12] = {};  // Leika's zero: every leg straight down
-      if (jogJoint >= 0 && jogJoint < 12) targets[jogJoint] = jogDeg * JOINT_DIRECTION[jogJoint];
+      float targets[12];
+      for (int i = 0; i < 12; i++) targets[i] = jogTargets[i] * JOINT_DIRECTION[i];
       servos.setTargets(targets);
     } else {
       servos.setTargets(motion.getAngles());
@@ -324,7 +329,7 @@ void help() {
   Monitor.println("  g <t|c|a>           gait: trot, crawl, auto");
   Monitor.println("  i <lx> <ly> <rx> <ry> [height] [speed]   sticks -1..1 for 3 s (height, speed 0..1)");
   Monitor.println("  z                   jog: servos on, every leg straight down, slowly (only when deactivated)");
-  Monitor.println("  j <joint> <deg>     jog one joint to <deg> (IK degrees), the others straight down");
+  Monitor.println("  j <joint> <deg>     jog one joint to <deg> (IK degrees), the others stay put");
   Monitor.println("  x                   jog off (servos off)");
   Monitor.println("  t <joint> <deg>     trim a joint (servo degrees, -30..30)");
   Monitor.println("  m <0|1>             IMU to the motion code off/on");
