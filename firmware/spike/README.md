@@ -43,15 +43,42 @@ What the copy needed to build:
 - **Local libraries:** `sketch.yaml` lists them with `dir:`, and arduino-cli accepts that. Whether App Lab does is
   checked by the run.
 
-### On the board
+### On the board (2026-12-02)
 
-To fill in from `data/spike_results.txt`:
+Started with `arduino-app-cli app start` on the board. App Lab builds the sketch with the `dir:` libraries, so the
+pinned copy can live inside the app. Both chips were found: the PCA9685 on `Wire` and the MPU-6050 on `Wire1`.
 
-- [ ] App Lab builds the sketch with the `dir:` libraries
-- [ ] Bridge round trip (median, p95)
-- [ ] Loop: tick time (average, max), overruns, worst lateness
-- [ ] MotionService update, IMU read, PCA9685 burst
-- [ ] Ticks per second that reach Linux, and what sending them costs the loop
+The loop ran for 7,145 ticks (about 71 s), walking at full stick, with no overruns:
+
+| Per tick | Average | Worst |
+| - | - | - |
+| Whole tick (of the 10 ms budget) | 3.3 ms | 4.5 ms |
+| MotionService update (walk + inverse kinematics) | 1.9 ms | 3.1 ms |
+| PCA9685 burst, 12 channels at 400 kHz | 1.0 ms | 1.2 ms |
+| IMU read + Madgwick | 0.4 ms | 0.8 ms |
+| Telemetry notification to Linux | 0.1 ms | 0.2 ms |
+| Tick start late | | 1.7 ms |
+
+Zephyr's clock here counts in 100 µs steps, so the times are multiples of 0.1 ms.
+
+The Bridge:
+
+- **Round trip** (Linux calls the sketch and waits for the answer): median 4.8 ms, p95 4.9-6.1 ms, max 15.4 ms.
+- **Telemetry at 100 Hz:** all 1,000 ticks arrived in 10 s, with no gaps.
+
+### Decision
+
+The control loop runs on the microcontroller. It uses a third of its budget, leaving room for the servo
+controller's speed limit and the sensor work. Linux sends commands (mode, sticks, settings) as Bridge calls, which
+take about 5 ms and are fine at controller rates. The microcontroller sends telemetry to Linux as notifications, and
+a full 100 Hz stream fits.
+
+Things to remember for Phase 2:
+
+- **Lateness:** a tick starts up to 1.7 ms late, from `k_usleep` rounding to the 100 µs clock plus the Bridge thread
+  at the same priority. A dedicated control thread at a higher priority than the Bridge should tighten that.
+- **IMU speed:** at 400 kHz the IMU read is cheap. Upstream reads it at 200 Hz in its own task; one read per
+  control tick (100 Hz) may be enough here.
 
 ### Bridge bandwidth
 
