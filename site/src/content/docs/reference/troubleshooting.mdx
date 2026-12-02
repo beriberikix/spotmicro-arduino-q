@@ -137,4 +137,5 @@ shoulder servo out of its mount a hex key reaches the hip horn's centre screw.
 | `PCA9685 not found at 0x40` | Shield not seated, VCC select not soldered to 3V (VCC floating), or a solder bridge on the address pads. |
 | Servos twitch when another moves | Add or enlarge the capacitor on C2 (Adafruit: about 100 µF per servo); shorten the SZBK07 → V+ lead. |
 | UNO Q resets when servos move | VIN dipping: check the battery charge, and that the UNO Q's VIN lead is taken before the SZBK07, not from the servo rail. |
+| LED 3 on the UNO Q flashes SOS, the Serial Monitor stays blank and no servo moves | servo_tool crashed at start-up. Download the [current servo_tool](../../downloads/servo_tool.zip) and install it over the old one: it waits for the Bridge to start before talking to the shield. If Blink runs but servo_tool still crashes, look for a short across the shield's SDA/SCL pins. |
 | Nothing in the Serial Monitor | Use App Lab's **Console → Serial Monitor** while the app is running: servo_tool prints through the Bridge's `Monitor`, not `Serial` (the D0/D1 pins). |
