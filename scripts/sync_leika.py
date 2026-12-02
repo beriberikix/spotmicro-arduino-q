@@ -2,11 +2,13 @@
 """Copy the parts of Leika (github.com/runeharlyk/SpotMicroESP32-Leika) the UNO Q firmware uses into an Arduino
 library, pinned to one upstream commit.
 
-    python3 scripts/sync_leika.py <leika checkout> [--dest firmware/spike/libs/leika]
+    python3 scripts/sync_leika.py                    # fetch the commit in firmware/LEIKA_COMMIT and copy it
+    python3 scripts/sync_leika.py --commit <sha>     # move the pin to another commit, then copy
+    python3 scripts/sync_leika.py --checkout <dir>   # copy from a local checkout (with its nanopb submodule)
+    python3 scripts/sync_leika.py --check            # fail if the committed copy differs from a fresh one (CI)
 
-The checkout must have its nanopb submodule (git submodule update --init). The copy is never edited by hand: change
-our side (firmware/.../libs/leika_unoq) or send the fix upstream, then sync again. The script makes only these
-mechanical changes, so the copy builds under the UNO Q's Arduino core:
+The copy is never edited by hand: change our side (firmware/spot/libs/leika_unoq) or send the fix upstream, then sync
+again. The script makes only these mechanical changes, so the copy builds under the UNO Q's Arduino core:
 
 - variant.h is renamed leika_variant.h, and the includes of it rewritten: the core's board variant directory, which
   has its own variant.h, comes first on the include path.
@@ -24,7 +26,9 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-DEFAULT_DEST = REPO / "firmware" / "spike" / "libs" / "leika"
+DEFAULT_DEST = REPO / "firmware" / "spot" / "libs" / "leika"
+PIN = REPO / "firmware" / "LEIKA_COMMIT"
+UPSTREAM_URL = "https://github.com/runeharlyk/SpotMicroESP32-Leika.git"
 
 # Files under esp32/include (and esp32/src for .cpp) that the UNO Q build uses. Add to this list, don't copy by hand.
 INCLUDE_FILES = [
@@ -75,13 +79,52 @@ def rewrite_includes(text: str) -> str:
     return text
 
 
+def fetch(commit: str, into: Path) -> Path:
+    """A shallow checkout of one upstream commit, with its nanopb submodule."""
+    run = lambda *a: subprocess.run(["git", "-C", str(into), *a], check=True, capture_output=True)
+    into.mkdir(parents=True)
+    run("init", "-q")
+    run("remote", "add", "origin", UPSTREAM_URL)
+    run("fetch", "-q", "--depth", "1", "origin", commit)
+    run("checkout", "-q", "FETCH_HEAD")
+    run("submodule", "update", "-q", "--init", "--depth", "1", "submodules/nanopb")
+    return into
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("checkout", type=Path, help="a Leika checkout at the commit to pin")
+    parser.add_argument("--checkout", type=Path, help="copy from this local checkout instead of fetching")
+    parser.add_argument("--commit", help="pin this upstream commit (written to firmware/LEIKA_COMMIT)")
     parser.add_argument("--dest", type=Path, default=DEFAULT_DEST, help="the Arduino library to (re)write")
+    parser.add_argument("--check", action="store_true", help="compare a fresh copy with --dest; change nothing")
     args = parser.parse_args()
 
-    src_root = args.checkout.resolve()
+    with tempfile.TemporaryDirectory() as work:
+        work = Path(work)
+        if args.checkout:
+            src_root = args.checkout.resolve()
+        else:
+            commit = args.commit or PIN.read_text().strip()
+            src_root = fetch(commit, work / "leika")
+        if args.check:
+            fresh = work / "fresh"
+            sync(src_root, fresh)
+            diff = subprocess.run(["diff", "-r", "-q", str(fresh), str(args.dest.resolve())], capture_output=True,
+                                  text=True)
+            if diff.returncode != 0:
+                print(diff.stdout + diff.stderr)
+                print("The copy differs from upstream at the pinned commit. Don't edit it: change leika_unoq, or "
+                      "sync again with scripts/sync_leika.py.")
+                return 1
+            print("The copy matches upstream at the pinned commit.")
+            return 0
+        commit = sync(src_root, args.dest.resolve())
+        if not args.checkout or args.commit:
+            PIN.write_text(commit + "\n")
+    return 0
+
+
+def sync(src_root: Path, dest: Path) -> str:
     include, source = src_root / "esp32" / "include", src_root / "esp32" / "src"
     nanopb = src_root / "submodules" / "nanopb"
     if not (nanopb / "generator" / "nanopb_generator.py").exists():
@@ -91,7 +134,6 @@ def main() -> int:
     commit_date = git(src_root, "show", "-s", "--format=%cs", "HEAD")
     nanopb_commit = git(nanopb, "rev-parse", "HEAD")
 
-    dest = args.dest.resolve()
     lib_src = dest / "src"
     if dest.exists():
         shutil.rmtree(dest)
@@ -142,7 +184,7 @@ def main() -> int:
         "has UNO Q versions); nanopb sources generated from `platform_shared/*.proto`.\n"
     )
     print(f"Synced Leika {commit[:7]} ({commit_date}) into {dest.relative_to(REPO) if dest.is_relative_to(REPO) else dest}")
-    return 0
+    return commit
 
 
 if __name__ == "__main__":

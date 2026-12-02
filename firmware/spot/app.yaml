@@ -1,0 +1,9 @@
+# spot: the robot's app. For now, still the Phase 0 timing spike: runs Leika's motion code at 100 Hz on the
+# microcontroller and measures the loop and the Bridge. Bench only: no servo moves (the PCA9685 is kept asleep).
+name: spot
+icon: ⏱️
+description: Times Leika's motion code on the UNO Q and measures the Bridge.
+
+ports: []
+
+bricks: []

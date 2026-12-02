@@ -1,24 +1,41 @@
-# motion_spike
+# spot
 
-Phase 0 of the Leika port: an Arduino App Lab app that runs Leika's motion code on the UNO Q's microcontroller
-(STM32U585) at 100 Hz and measures the loop and the Bridge, to decide where the control loop runs.
+The robot's Arduino App Lab app: Leika's motion code on the UNO Q, ported phase by phase (see
+[../README.md](../README.md)).
+
+**Right now it is still the Phase 0 timing spike.** It runs Leika's motion code at 100 Hz on the microcontroller
+and measures the loop and the Bridge; the results are below. Phase 2 replaces the sketch with the real control loop.
 
 - `sketch/` reads the IMU, runs Leika's `MotionService` (the walk at full stick), converts the angles to PCA9685
   counts and writes them in one I2C burst every 10 ms. The PCA9685 is kept asleep, so no servo moves.
 - `python/` measures Bridge round trips and how many per-tick notifications reach Linux, and logs the sketch's
   timing.
-- `libs/leika/` is the pinned copy of Leika, written by `scripts/sync_leika.py` (see its `UPSTREAM.md`). Don't
-  edit it.
+- `libs/leika/` is the pinned copy of Leika. Don't edit it (CI checks).
 - `libs/leika_unoq/` holds our stand-ins for the ESP-IDF pieces the copy includes.
+
+## The Leika copy
+
+`libs/leika/` holds the upstream files the build uses, at the commit in [`../LEIKA_COMMIT`](../LEIKA_COMMIT).
+`scripts/sync_leika.py` writes it; its `UPSTREAM.md` lists the script's only changes.
+
+- **To use more of Leika:** add the files to `INCLUDE_FILES` in the script and run `python3 scripts/sync_leika.py`.
+- **To move to a newer upstream:** run `python3 scripts/sync_leika.py --commit <sha>`. Then build, and run the robot.
+- **To change Leika's code:** don't edit the copy. Change `libs/leika_unoq/` (a header there with the same path
+  wins only where the copy leaves the file out), or send the fix upstream and sync.
+
+CI (`.github/workflows/firmware.yml`) fails if the copy differs from a fresh sync, and builds this sketch and
+`servo_tool` from their `sketch.yaml` profiles, as App Lab does. Both need uv (`sync_leika.py` runs nanopb's
+generator through it).
 
 ## Run it
 
 1. Servo supply off (the SZBK07 switch or the XT60). The shield and the IMU stay connected, powered from the UNO Q.
-2. In App Lab, open `firmware/spike` and press Run.
+2. In App Lab, open `firmware/spot` and press Run. Or, over SSH, copy the folder to `~/ArduinoApps/spot` on the
+   board and run `arduino-app-cli app start user:spot` (it builds the sketch on the board, about 3 minutes).
 3. Wait about 30 s. The Python console logs the round-trip and loop results, and writes them to
    `data/spike_results.txt`. The Serial Monitor shows the loop stats every 5 s.
 
-To build only the sketch: `arduino-cli compile -b arduino:zephyr:unoq firmware/spike/sketch`.
+To build only the sketch: `arduino-cli compile --profile default firmware/spot/sketch`.
 
 ## Results
 
