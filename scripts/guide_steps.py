@@ -254,9 +254,12 @@ ALL_LEGS = [legs(None)]
 # setup() moves the front legs out by BLOCK_EXTRA, so the axes move with them.
 KNEE_AXIS = ((-82.52 + BLOCK_EXTRA, 0, 121.01), (0, 1, 0))
 HIP_AXIS = ((-4.95 + BLOCK_EXTRA, 0, 200.35), (0, 1, 0))
-# Knee folded flat (servo at its assembly angle): the lower leg turned 74 degrees from standing, 0.6 mm clear of the
+# Knee folded flat (the rest pose, as the hip is fitted): the lower leg turned 74 degrees from standing, 0.6 mm clear of the
 # upper leg shells (they touch at 75).
 FOLD_KNEE = [(LOWER_LEG + KNEE_PIN, *KNEE_AXIS, -74)]
+# Knee straight (servo at its assembly angle, as the knee horn is fitted): the CAD stands the robot with the knee bent
+# 85 degrees (hip axis -> knee axis vs knee axis -> foot centre), so the lower leg turns 85 the other way.
+STRAIGHT_KNEE = [(LOWER_LEG + KNEE_PIN, *KNEE_AXIS, 85)]
 # Upper leg hanging straight down from the shoulder joint, as the hip is fitted: 60 degrees, one horn arm, from standing.
 HIP_DOWN = [(LOWER_LEG + KNEE_PIN + UPPER_LEG + [k for k in KNEE if k not in KNEE_PIN], *HIP_AXIS, -60)]
 
@@ -287,12 +290,12 @@ STEPS = [
          new=HORN_PLATE + KNEE_HORN + KNEE_HORN_SCREWS + KNEE_HORN_NUTS + KNEE_HORN_CENTRE,
          explode=[(HORN_PLATE + KNEE_HORN + KNEE_HORN_SCREWS + KNEE_HORN_NUTS, (0, -40, 0)),
                   (KNEE_HORN_CENTRE, (0, -70, 0))],
-         pose=FOLD_KNEE, view=INSIDE),
+         pose=STRAIGHT_KNEE, view=INSIDE),
     dict(id="knee-bearing-plate", context=LOWER_LEG + KNEE_PIN + HORN_PLATE + KNEE_HORN + KNEE_HORN_SCREWS
          + KNEE_HORN_NUTS + KNEE_HORN_CENTRE,
          new=BEARING_PLATE + KNEE_BEARING,
          explode=[(BEARING_PLATE, (0, 40, 0)), (KNEE_BEARING, (0, 70, 0))],
-         pose=FOLD_KNEE, view=OUTSIDE),
+         pose=STRAIGHT_KNEE, view=OUTSIDE),
     # ---------------------------------------------------------------- upper leg
     dict(id="upper-servo", context=[], new=UPPER_BOTTOM + HIP_SERVO + HIP_SERVO_DAMP + HIP_SERVO_NUTS,
          explode=[(HIP_SERVO + HIP_SERVO_DAMP, (0, 50, 0)), (HIP_SERVO_NUTS, (0, 25, 0))],
@@ -306,7 +309,7 @@ STEPS = [
          new=UPPER_LEG + KNEE_PLATE_SCREWS + KNEE_PLATE_NUTS,
          explode=[(UPPER_LEG, (15, 0, 40)), (["LL_Body078", "LL_Body079"], (15, -40, 40)),
                   (["LL_Body084", "LL_Body085"], (15, 40, 40)), (KNEE_PLATE_NUTS, (15, 0, 40))],
-         pose=FOLD_KNEE, view=INSIDE),
+         pose=STRAIGHT_KNEE, view=INSIDE),
     # ---------------------------------------------------------------- shoulder joint
     dict(id="hip-horn-cap", context=[], new=CAP + HIP_HORN + HIP_HORN_SCREWS + HIP_HORN_NUTS,
          explode=[(HIP_HORN, (0, 20, 0)), (HIP_HORN_NUTS, (0, 35, 0)), (HIP_HORN_SCREWS, (0, 45, 0))],
