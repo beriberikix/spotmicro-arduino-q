@@ -35,7 +35,7 @@ export const SERVOS: Servo[] = legs.flatMap((leg, i) => [
 		leg,
 		joint: 'knee' as const,
 		assembly: left(leg) ? 180 : 0,
-		pose: 'Lower leg folded flat against the upper leg (the rest position).',
+		pose: 'Lower leg straight on from the upper leg, as if the leg were hanging straight down.',
 		route: 'Extension cable; through the gap between the upper-leg shells, in the groove under the top shell, out of the top-shell hole.',
 	},
 ]);

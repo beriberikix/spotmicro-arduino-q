@@ -11,8 +11,8 @@
 // The centre angles come from servo_tool's "legs straight down" pose (its `d` command), which is Leika's zero:
 // shoulders 90, hips L60/R120 (servo degrees, 90 = centre). The hip directions follow from the build guide's assembly
 // checks: from straight down, a left hip turning up (to 120) swings the upper leg back. The knees were checked on the
-// robot with the jog: a left knee at 0 is folded fully forward and unfolds as its angle rises, so it is straight near
-// 180 (right knees the mirror: straight near 0). The right side is the mirror. Through this model Leika's stand pose puts the
+// robot: each knee is straight at its assembly angle (L180/R0, the build guide fits the horn with the leg straight) and
+// folds the lower leg forward as it turns away from it. The right side is the mirror. Through this model Leika's stand pose puts the
 // left hips at 115 degrees, beside the 120 the guide calls the standing angle.
 //
 // The shoulder directions are Leika's (the same Kooba shoulder mounts); they are checked on the robot with the jog
