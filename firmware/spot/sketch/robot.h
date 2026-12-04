@@ -21,6 +21,7 @@
 
 #include <cstdint>
 #include <joint_model.h>
+#include <peripherals/imu/imu_math.h>
 
 namespace robot {
 
@@ -52,6 +53,11 @@ constexpr JointModel JOINT_MODEL = {
     // travel: coxa, femur, knee
     {{-90, 90}, {-120, 60}, {0, 149}},
 };
+
+// The IMU as the build guide fits it (Adafruit MPU-6050 at the rear left of the plate, chip side up, its Y arrow to the
+// front, X to the right), from the chip's axes to Leika's body frame (x forward, y left, z up), row-major. Levelling
+// (level_imu) refines it for the small tilt of a real mounting; the result is saved on Linux.
+constexpr Mat3 IMU_MOUNTING = {0, 1, 0, -1, 0, 0, 0, 0, 1};
 
 constexpr const char *JOINT_NAMES[12] = {"FL shoulder", "FL hip", "FL knee", "FR shoulder", "FR hip", "FR knee",
                                          "RL shoulder", "RL hip", "RL knee", "RR shoulder", "RR hip", "RR knee"};

@@ -52,6 +52,30 @@
         <div><span class="label">Loop</span> <b id="r-loop">–</b></div>
       </section>
       <p id="status" class="status"></p>
+
+      <details class="calibration">
+        <summary>Calibration</summary>
+        <p class="note">With the robot <b>Off</b> on the helper stand, legs hanging free. Settings are saved on the robot.</p>
+
+        <h3>1. Trims</h3>
+        <p class="note"><b>Legs straight</b> powers the servos and hangs every leg straight down. Nudge any joint that
+          isn't, until the upper leg is vertical, the lower leg is in line with it, and the leg is square to the body.</p>
+        <div class="row">
+          <button id="jog-straight">Legs straight</button>
+          <button id="jog-off" class="danger">Servos off</button>
+        </div>
+        <div id="trims" class="trims"></div>
+
+        <h3>2. IMU</h3>
+        <p class="note">Check first: lift the robot's <b>rear</b> a little (nose down) and watch Roll / pitch above.
+          Pitch should go <b>positive</b>; lifting the <b>left</b> side should make roll go <b>positive</b>. Then set it
+          back on the stand, sitting level (check with a spirit level on the top plate), and don't touch it while it
+          levels.</p>
+        <div class="row">
+          <button id="level">Level IMU</button>
+          <span id="level-result" class="note"></span>
+        </div>
+      </details>
     </main>
 
     <footer>

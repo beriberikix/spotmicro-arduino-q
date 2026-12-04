@@ -107,3 +107,17 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 @media (max-width: 30rem) {
   .sliders label { grid-template-columns: 5.5rem 1fr 2.2rem; }
 }
+
+.calibration { background: var(--card); border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.6rem 0.9rem; }
+.calibration summary { font-weight: 600; cursor: pointer; }
+.calibration h3 { font-size: 1rem; margin: 1rem 0 0.3rem; }
+.note { color: var(--muted); font-size: 0.9rem; margin: 0.3rem 0; }
+.row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin: 0.5rem 0; }
+.trims { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.6rem; margin-top: 0.5rem; }
+.leg { border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.4rem 0.6rem; }
+.leg h4 { margin: 0 0 0.3rem; font-size: 0.9rem; }
+.trim { display: grid; grid-template-columns: 4.5rem 2.6rem 2.6rem 3.4rem 2.6rem 2.6rem; gap: 0.25rem; align-items: center; margin: 0.2rem 0; }
+.trim button { padding: 0.35rem 0; font-size: 0.9rem; }
+.trim output { text-align: center; font-variant-numeric: tabular-nums; }
+.trim .name { font-size: 0.9rem; }
+button:disabled { opacity: 0.45; cursor: default; }
