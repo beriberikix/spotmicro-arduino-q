@@ -5,7 +5,9 @@ phases).
 
 - `sketch/` runs on the microcontroller: Leika's `MotionService` (rest, stand, walk; trot and crawl) at 100 Hz, the
   IMU, and the twelve servos through the shield's PCA9685.
-- `python/` runs on Linux. For now it only logs the status; Phase 3 adds the web app's service.
+- `python/` runs on Linux: the control page's service on App Lab's Web UI brick. It passes the page's commands to the
+  sketch over the Bridge and streams the sketch's telemetry back over Socket.IO.
+- `assets/` is the control page, served at `http://<board>:7000`.
 - `libs/leika/` is the pinned copy of Leika (don't edit it), `libs/leika_unoq/` our stand-ins for the ESP-IDF
   pieces it includes.
 
@@ -33,6 +35,22 @@ Safety:
 - **IMU off by default.** The IMU is read but not given to the motion code (`m 1` or `imu_motion`) until its
   mounting is levelled. A wrongly mounted IMU would make the stand level the body into a tilt.
 
+## The control page
+
+Open `http://<board>:7000` on a phone or computer on the same network (the board's address is in App Lab, or the
+robot's hostname). It has:
+
+- **Off / Rest / Stand / Walk.** Off turns the servos off: a standing robot drops, so use Rest to stop.
+- **Gait:** trot, crawl, or auto (Leika picks by speed).
+- **Move and Turn sticks**, or the keyboard: W A S D to move, Q E to turn. While a stick is held the page sends it ten
+  times a second; let go and it centres. Closing the page or switching tabs centres the sticks too.
+- **Height, speed and step height,** 0 to 1. Leika's app defaults: 0.7, 0.5, 0.5. Step height 0 keeps the feet on the
+  ground.
+- **IMU to the motion code.** Leave it off until the IMU is levelled (Phase 5).
+- Mode, servos, roll and pitch, and the loop's timing, live.
+
+The page's messages are listed at the top of `python/main.py`.
+
 ## The joint model
 
 `sketch/robot.h` maps Leika's joint angles to this robot's servos. Leika's zero is every leg hanging straight down.
@@ -58,7 +76,7 @@ Robot on the helper stand, legs free, servo supply on. In the Serial Monitor:
 3. `x`: servos off.
 
 Then `r` (rest), `s` (stand) and `w` with `i 0 0.3 0 0` (a slow trot forward for 3 s) on the stand, and `d` to
-finish.
+finish. `i` takes height, speed and step height after the sticks, defaulting to 0.7, 0.5 and 0.5 as Leika's app does.
 
 ## The Leika copy
 
@@ -76,7 +94,7 @@ generator through it).
 
 ## Run it
 
-- **In App Lab:** open `firmware/spot` and press Run, then use the Serial Monitor.
+- **In App Lab:** open `firmware/spot` and press Run, then open the control page or use the Serial Monitor.
 - **Over SSH:** copy the folder to `~/ArduinoApps/spot` on the board and run `arduino-app-cli app start user:spot`.
   It builds the sketch on the board, which takes about 3 minutes. `arduino-app-cli app logs user:spot` shows the
   Python log.

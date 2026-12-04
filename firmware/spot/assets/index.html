@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Spot control</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">🐕 spot</div>
+      <span id="conn" class="conn">connecting…</span>
+    </header>
+
+    <main>
+      <section class="modes" aria-label="Mode">
+        <button data-mode="off" class="danger">Off</button>
+        <button data-mode="rest">Rest</button>
+        <button data-mode="stand">Stand</button>
+        <button data-mode="walk">Walk</button>
+      </section>
+
+      <section class="gaits" aria-label="Gait">
+        <span class="label">Gait</span>
+        <button data-gait="trot">Trot</button>
+        <button data-gait="crawl">Crawl</button>
+        <button data-gait="auto">Auto</button>
+      </section>
+
+      <section class="sticks">
+        <figure>
+          <div class="stick" id="move"><div class="knob"></div></div>
+          <figcaption>Move <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></figcaption>
+        </figure>
+        <figure>
+          <div class="stick" id="turn"><div class="knob"></div></div>
+          <figcaption>Turn <kbd>Q</kbd><kbd>E</kbd></figcaption>
+        </figure>
+      </section>
+
+      <section class="sliders">
+        <label>Height <input type="range" id="h" min="0" max="1" step="0.05" value="0.7" /><output for="h"></output></label>
+        <label>Speed <input type="range" id="s" min="0" max="1" step="0.05" value="0.5" /><output for="s"></output></label>
+        <label>Step height <input type="range" id="s1" min="0" max="1" step="0.05" value="0.5" /><output for="s1"></output></label>
+        <label class="check"><input type="checkbox" id="imu" /> IMU to the motion code (level the IMU first)</label>
+      </section>
+
+      <section class="readout" aria-live="polite">
+        <div><span class="label">Mode</span> <b id="r-mode">–</b></div>
+        <div><span class="label">Servos</span> <b id="r-servos">–</b></div>
+        <div><span class="label">Roll / pitch</span> <b id="r-rp">–</b></div>
+        <div><span class="label">Loop</span> <b id="r-loop">–</b></div>
+      </section>
+      <p id="status" class="status"></p>
+    </main>
+
+    <footer>
+      <span>Stand first on the helper stand. <b>Off</b> turns the servos off: a standing robot drops.</span>
+    </footer>
+    <script src="libs/socket.io.min.js"></script>
+    <script src="libs/arduino.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
