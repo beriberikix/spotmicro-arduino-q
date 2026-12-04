@@ -156,3 +156,87 @@ ui.on_message('status', (s) => {
   if (warn.length) say(warn.join('; '), true);
   else if (statusEl.classList.contains('error') && !statusEl.textContent.startsWith("Didn't")) say('');
 });
+
+// ---------------------------------------------------------------- calibration
+
+const LEGS = [['FL', 'Front left'], ['FR', 'Front right'], ['RL', 'Rear left'], ['RR', 'Rear right']];
+const JOINTS = ['Shoulder', 'Hip', 'Knee'];
+const LEVEL_TEXT = {
+  1: 'Levelling… keep still.',
+  2: 'Levelled: {t}° of tilt taken out, saved.',
+  3: "The robot moved while levelling: try again, hands off.",
+  4: 'Tilted {t}°, over 15°: is it sitting level? Nothing changed.',
+};
+let trims = Array(12).fill(0);
+let robotOff = false;
+let levelAsked = 0;  // when Level IMU was pressed; the status before the run starts still shows the last result
+
+const trimOut = [];
+const trimsEl = $('#trims');
+LEGS.forEach(([, name], leg) => {
+  const box = document.createElement('div');
+  box.className = 'leg';
+  box.innerHTML = `<h4>${name}</h4>`;
+  JOINTS.forEach((jname, j) => {
+    const joint = leg * 3 + j;
+    const row = document.createElement('div');
+    row.className = 'trim';
+    const btn = (label, delta) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.title = `${name} ${jname.toLowerCase()} ${label}°`;
+      b.addEventListener('click', () => setTrim(joint, delta === null ? 0 : trims[joint] + delta));
+      return b;
+    };
+    const name_ = document.createElement('span');
+    name_.className = 'name';
+    name_.textContent = jname;
+    const out = document.createElement('output');
+    trimOut[joint] = out;
+    row.append(name_, btn('−2', -2), btn('−½', -0.5), out, btn('+½', 0.5), btn('+2', 2));
+    out.addEventListener('dblclick', () => setTrim(joint, 0));
+    box.append(row);
+  });
+  trimsEl.append(box);
+});
+
+function showTrims() {
+  trims.forEach((t, i) => { trimOut[i].textContent = `${t > 0 ? '+' : ''}${t.toFixed(1)}°`; });
+}
+showTrims();
+
+function setTrim(joint, deg) {
+  trims[joint] = Math.max(-30, Math.min(30, Math.round(deg * 2) / 2));
+  showTrims();
+  ui.send_message('trim', { joint, deg: trims[joint] });
+}
+ui.on_message('trim_response', (r) => {
+  if (r && r.trims) { trims = r.trims; showTrims(); }
+  if (r && r.ok === false) say(`Trim didn't reach the robot: ${r.error || 'no answer'}.`, true);
+});
+
+ui.on_connect(() => ui.send_message('calibration', {}));
+ui.on_message('calibration_response', (c) => { if (c && c.trims) { trims = c.trims; showTrims(); } });
+
+$('#jog-straight').addEventListener('click', () => ui.send_message('jog', { joint: -1, deg: 0 }));
+$('#jog-off').addEventListener('click', () => ui.send_message('jog_off', {}));
+for (const t of ['jog', 'jog_off', 'level']) {
+  ui.on_message(`${t}_response`, (r) => {
+    if (r && r.ok === false) say(`Didn't work: ${r.error || 'no answer from the sketch'}.`, true);
+  });
+}
+
+$('#level').addEventListener('click', () => {
+  levelAsked = Date.now();
+  $('#level-result').textContent = LEVEL_TEXT[1];
+  ui.send_message('level', {});
+});
+
+ui.on_message('status', (s) => {
+  robotOff = s.mode === 0;
+  $('#jog-straight').disabled = !robotOff;
+  if (levelAsked && Date.now() - levelAsked > 1500 && LEVEL_TEXT[s.level]) {
+    $('#level-result').textContent = LEVEL_TEXT[s.level].replace('{t}', Number(s.level_tilt).toFixed(1));
+    if (s.level !== 1) levelAsked = 0;
+  }
+});

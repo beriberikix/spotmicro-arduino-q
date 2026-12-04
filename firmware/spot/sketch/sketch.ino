@@ -19,6 +19,10 @@
 //   jog_off()                servos off (from the jog)
 //   set_trim(joint, deg)     servo degrees added to one joint (-30..30)
 //   imu_motion(on)           give the IMU to the motion code (stand levelling, fall detection). Off until levelled.
+//   level_imu()              start levelling: with the robot still and level, average the accelerometer for 1 s and
+//                            fold its tilt into the IMU mounting (Leika's levellingRotation). Refused while walking;
+//                            status() reports level (0 idle, 1 running, 2 done, 3 moved, 4 tilted over 15 degrees)
+//   set_imu_mounting(m0..m8) the IMU mounting, row-major (chip to body), as level_imu left it; Linux saves it
 //   status()                 JSON: mode, servos, timing, IMU
 //   set_telemetry(hz)        send "telemetry" notifications at this rate (0 off, up to 50)
 //
@@ -70,6 +74,14 @@ JogRequest jogRequest;
 float trimRequest[12];
 bool trimPending[12];
 std::atomic<bool> imuForMotion{false};
+float mountingRequest[9];
+bool mountingPending = false, levelPending = false;
+
+// Levelling, on the control thread: LEVEL_SAMPLES fresh IMU samples, refused if the gyro shows the robot moving.
+enum LevelState { LEVEL_IDLE, LEVEL_RUNNING, LEVEL_DONE, LEVEL_MOVED, LEVEL_TILTED };
+const int LEVEL_SAMPLES = 100;
+const float LEVEL_STILL_RAD_S = 0.05f;
+const float LEVEL_MAX_TILT_DEG = 15;
 std::atomic<int> telemetryHz{0};
 
 // ---- what the control thread did, for status() and telemetry
@@ -86,6 +98,9 @@ struct Snapshot {
   bool imuValid = false;
   float quat[4] = {1, 0, 0, 0};
   uint32_t clamped = 0, failedWrites = 0;
+  int level = LEVEL_IDLE;
+  float levelTiltDeg = 0;
+  Mat3 mounting = robot::IMU_MOUNTING;
 };
 struct k_spinlock snapshotLock;
 Snapshot snapshot;
@@ -109,6 +124,10 @@ void control(void *, void *, void *) {
   float jogDeg = 0;
   float jogTargets[12] = {};  // IK degrees, held between jog requests
   ImuSample latest{};
+  ImuConfig imuConfig;
+  imuConfig.mounting = robot::IMU_MOUNTING;
+  int levelCount = 0;
+  Vec3 levelSum{};
   Snapshot s;
 
   while (true) {
@@ -117,9 +136,13 @@ void control(void *, void *, void *) {
     last = start;
     if (start - next > s.lateMaxUs) s.lateMaxUs = start - next;
 
+    bool freshImu = false;
     if (imuFound) {
       ImuSample fresh;
-      if (imu.update(start, fresh)) latest = fresh;
+      if (imu.update(start, fresh)) {
+        latest = fresh;
+        freshImu = true;
+      }
     }
 
     // Requests: a jog, trims.
@@ -143,8 +166,42 @@ void control(void *, void *, void *) {
           servos.setTrim(i, trimRequest[i]);
           trimPending[i] = false;
         }
+      if (mountingPending) {
+        mountingPending = false;
+        for (int k = 0; k < 9; k++) imuConfig.mounting[k] = mountingRequest[k];
+        imu.configure(imuConfig);
+      }
+      if (levelPending) {
+        levelPending = false;
+        if (imuFound && s.level != LEVEL_RUNNING) {
+          s.level = LEVEL_RUNNING;
+          levelCount = 0;
+          levelSum = {};
+        }
+      }
       k_spin_unlock(&requestLock, key);
     }
+
+    // Levelling: the accelerometer's mean is the body's measured up, in the current mounting's body frame.
+    if (s.level == LEVEL_RUNNING && freshImu && (latest.valid & ImuValid::ACCEL)) {
+      const Vec3 &g = latest.gyro;
+      if (std::sqrt(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]) > LEVEL_STILL_RAD_S) {
+        s.level = LEVEL_MOVED;
+      } else {
+        for (int k = 0; k < 3; k++) levelSum[k] += latest.accel[k];
+        if (++levelCount == LEVEL_SAMPLES) {
+          s.levelTiltDeg = tiltOf(levelSum) * 57.29578f;
+          if (s.levelTiltDeg > LEVEL_MAX_TILT_DEG) {
+            s.level = LEVEL_TILTED;
+          } else {
+            imuConfig.mounting = mul(levellingRotation(levelSum), imuConfig.mounting);
+            imu.configure(imuConfig);
+            s.level = LEVEL_DONE;
+          }
+        }
+      }
+    }
+    s.mounting = imuConfig.mounting;
 
     motion.useServoSpeedLimit(robot::SERVO_SPEED_DEG_S);
     motion.update(imuForMotion.load() ? latest : ImuSample{}, eGestureNone);
@@ -253,6 +310,28 @@ void jogOff() {
   k_spin_unlock(&requestLock, key);
 }
 
+bool levelImu() {
+  if (!imuFound || motion.mode() == socket_message_ModesEnum_WALK) return false;
+  k_spinlock_key_t key = k_spin_lock(&requestLock);
+  levelPending = true;
+  k_spin_unlock(&requestLock, key);
+  return true;
+}
+
+bool setImuMounting(const float m[9]) {
+  Mat3 mounting;
+  for (int k = 0; k < 9; k++) {
+    if (!isFinite(m[k])) return false;
+    mounting[k] = m[k];
+  }
+  if (!isRotation(mounting, 1e-3f)) return false;
+  k_spinlock_key_t key = k_spin_lock(&requestLock);
+  for (int k = 0; k < 9; k++) mountingRequest[k] = m[k];
+  mountingPending = true;
+  k_spin_unlock(&requestLock, key);
+  return true;
+}
+
 bool setTrim(int joint, float deg) {
   if (joint < 0 || joint > 11 || !isFinite(deg)) return false;
   k_spinlock_key_t key = k_spin_lock(&requestLock);
@@ -264,7 +343,7 @@ bool setTrim(int joint, float deg) {
 
 String status() {
   const Snapshot s = readSnapshot();
-  static char json[900];
+  static char json[1300];
   int n = snprintf(json, sizeof json,
                    "{\"mode\":%d,\"gait\":%d,\"awake\":%s,\"jog\":%s,\"jog_joint\":%d,\"jog_deg\":%.1f,"
                    "\"link_lost\":%s,\"pca\":%s,\"imu\":%s,\"gyro_bias\":%s,\"imu_motion\":%s,\"imu_valid\":%s,"
@@ -285,6 +364,10 @@ String status() {
   n += snprintf(json + n, sizeof json - n, "],\"trims\":[");
   for (int i = 0; i < 12 && n < (int)sizeof json; i++)
     n += snprintf(json + n, sizeof json - n, "%s%.1f", i ? "," : "", servos.trim(i));
+  n += snprintf(json + n, sizeof json - n, "],\"level\":%d,\"level_tilt\":%.2f,\"imu_mounting\":[", s.level,
+                s.levelTiltDeg);
+  for (int k = 0; k < 9 && n < (int)sizeof json; k++)
+    n += snprintf(json + n, sizeof json - n, "%s%.6f", k ? "," : "", s.mounting[k]);
   snprintf(json + n, sizeof json - n, "]}");
   return String(json);
 }
@@ -309,6 +392,11 @@ bool rpcSetTrim(int joint, float deg) { return setTrim(joint, deg); }
 bool rpcImuMotion(bool on) {
   imuForMotion = on;
   return true;
+}
+bool rpcLevelImu() { return levelImu(); }
+bool rpcSetImuMounting(float m0, float m1, float m2, float m3, float m4, float m5, float m6, float m7, float m8) {
+  const float m[9] = {m0, m1, m2, m3, m4, m5, m6, m7, m8};
+  return setImuMounting(m);
 }
 bool rpcTelemetry(int hz) {
   telemetryHz = hz < 0 ? 0 : (hz > 50 ? 50 : hz);
@@ -336,6 +424,7 @@ void help() {
   Monitor.println("  x                   jog off (servos off)");
   Monitor.println("  t <joint> <deg>     trim a joint (servo degrees, -30..30)");
   Monitor.println("  m <0|1>             IMU to the motion code off/on");
+  Monitor.println("  l                   level the IMU (robot still on a level surface; see level in p)");
   Monitor.println("  p                   status");
   Monitor.println("Joints: 0-2 FL shoulder/hip/knee, 3-5 FR, 6-8 RL, 9-11 RR.");
 }
@@ -388,6 +477,7 @@ void handle(String line) {
     }
     case 'm': imuForMotion = atoi(rest) != 0; break;
     case 'p': Monitor.println(status()); return;
+    case 'l': ok = levelImu(); break;
     default: ok = false;
   }
   Monitor.println(ok ? "ok" : "refused (h for help; jog only while deactivated)");
@@ -413,6 +503,8 @@ void setup() {
   Bridge.provide("imu_motion", rpcImuMotion);
   Bridge.provide("status", status);
   Bridge.provide("set_telemetry", rpcTelemetry);
+  Bridge.provide("level_imu", rpcLevelImu);
+  Bridge.provide("set_imu_mounting", rpcSetImuMounting);
   delay(3000);  // let the Bridge settle before the first I2C traffic (see servo_tool)
   leika_log::sink = logSink;
 
@@ -420,6 +512,9 @@ void setup() {
   I2CBus::instance().route(robot::PCA9685_ADDR);
   I2CBus::instance().route(robot::MPU6050_ADDR);
   servos.begin();  // asleep, every channel off
+  ImuConfig imuConfig;
+  imuConfig.mounting = robot::IMU_MOUNTING;
+  imu.configure(imuConfig);
   imuFound = imu.begin(esp_timer_get_time(), false);
   if (imuFound)
     gyroBiasSet = imu.estimateGyroBias([] {

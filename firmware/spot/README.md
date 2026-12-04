@@ -46,10 +46,31 @@ robot's hostname). It has:
   times a second; let go and it centres. Closing the page or switching tabs centres the sticks too.
 - **Height, speed and step height,** 0 to 1. Leika's app defaults: 0.7, 0.5, 0.5. Step height 0 keeps the feet on the
   ground.
-- **IMU to the motion code.** Leave it off until the IMU is levelled (Phase 5).
+- **IMU to the motion code.** Leave it off until the IMU is levelled (Calibration, below).
 - Mode, servos, roll and pitch, and the loop's timing, live.
 
 The page's messages are listed at the top of `python/main.py`.
+
+## Calibration
+
+In the page's **Calibration** section, with the robot Off on the helper stand:
+
+1. **Trims.** **Legs straight** hangs every leg straight down. Nudge any joint that isn't (½° or 2° a tap) until the
+   upper leg is vertical, the lower leg in line with it, and the leg square to the body. **Servos off** when done.
+2. **IMU.** The sketch starts from the mounting the build guide fits (`IMU_MOUNTING` in `robot.h`: Y arrow forward,
+   chip side up). Check it: lift the rear and pitch goes positive; lift the left side and roll goes positive. Then,
+   with the robot sitting level and untouched, **Level IMU** folds the remaining tilt into the mounting (Leika's
+   `levellingRotation`, as its own settings do). It refuses if the robot moves or reads more than 15° off level.
+3. Only then switch on **IMU to the motion code**, so the stand levels the body.
+
+Trims and the levelled mounting are saved in `data/spot.json` on the board and pushed back to the sketch whenever
+it restarts. Delete that file to start over. The Monitor has the same: `t <joint> <deg>` and `l`, but those aren't
+saved.
+
+Leika's leg geometry (`KIN_CONFIG_SPOTMICRO_ESP32`) was checked against `cad/SpotUnoQ.FCStd`: femur 110.96 mm
+(Leika 111.2), tibia to the foot axle 119.1 (118.5), shoulder axis 10.0 above the hip (10.0), shoulder axes 78.3
+apart (78.0), shoulder axis to foot plane 60.6 (60.5), front to rear hips 206.0 (207.5). All within 1.5 mm, so it is
+used as is.
 
 ## The joint model
 
