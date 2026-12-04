@@ -18,7 +18,7 @@
 //   t <ch>         test: sweep one channel 45-135 deg twice, then back to 90
 //   o              all outputs off (servos go limp)
 //   o <ch>         one output off
-//   d              legs straight down, moving slowly (shoulders 90, hips L60/R120, knees L0/R180)
+//   d              legs straight down, moving slowly (shoulders 90, hips L60/R120, knees L180/R0)
 //   x              stop a slow move where it is
 // Nothing moves until you type a command: at power-up every output is off.
 //
@@ -152,8 +152,8 @@ void stepMove() {
 }
 
 // Legs straight down: shoulders 90, upper legs hanging straight down (hips L60/R120, the angles the hips were fitted
-// at), lower legs straight on from them (knees fully open: L0/R180).
-const float STRAIGHT_DOWN[CHANNELS] = {90, 60, 0, 90, 120, 180, 90, 60, 0, 90, 120, 180};
+// at), lower legs straight on from them (knees at their assembly angles: L180/R0).
+const float STRAIGHT_DOWN[CHANNELS] = {90, 60, 180, 90, 120, 0, 90, 60, 180, 90, 120, 0};
 
 void report(uint8_t ch, int deg) {
   Monitor.print("  ch ");

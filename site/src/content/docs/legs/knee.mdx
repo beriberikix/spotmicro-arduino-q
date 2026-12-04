@@ -68,9 +68,9 @@ Work on one leg at a time. Take a finished lower leg, read its tag, and pick the
    [angle table](../../prepare/servos/#assembly-angles)). Leave it powered.
 2. Use the upper-leg shells as a gauge, so you don't have to judge an angle. Hold the two shells together and put
    their knee end against the servohorn mount's square end (the two screw holes), as if they were bolted on.
-3. Keeping them like that, fold the shells down so they lie **parallel to the lower leg**, just above it without
-   touching, and push the horn onto the shaft wherever it lands. The spline only lets the horn sit in steps: if the
-   shells tilt up or hit the wrist in every position, pull the mount off, unscrew the horn, turn it one arm round in
+3. Keeping them like that, line the shells up **straight on from the lower leg**, as if the whole leg were hanging
+   straight down, and push the horn onto the shaft wherever it lands. The spline only lets the horn sit in steps: if
+   the shells can't line up straight in any position, pull the mount off, unscrew the horn, turn it one arm round in
    the mount, and try again.
 4. Put the shells aside.
 5. Screw the mount to the shaft with an <Hw>M3×8</Hw> through the centre of the horn.
@@ -79,12 +79,13 @@ Work on one leg at a time. Take a finished lower leg, read its tag, and pick the
 </Steps>
 
 <Aside type="caution">
-Getting this right matters. If the plate is a tooth off, the leg either won't fold flat at rest, or the servo will
-push against the stop at 0°/180° and stutter, drawing current all the time. If the servo can't reach a
-reference pose later, refit the horn one tooth over.
+Getting this right matters. The firmware takes this angle as the knee straight and folds the lower leg forward from
+it, so the horn sets where every stance starts. A few degrees off is fine: the firmware trims it. If the leg is a
+quarter turn or more off straight here, the knee runs out of travel before the robot can stand, and the horn has to
+come off again.
 </Aside>
 
-<Todo id="knee-horn-align">The servohorn mount on the knee servo at the assembly angle: arm standing at about 60°, square end clear of the wrist.</Todo>
+<Todo id="knee-horn-align">The servohorn mount on the knee servo at the assembly angle, with the upper-leg shells held straight on from the lower leg.</Todo>
 
 ## 3. Ball-bearing mount
 

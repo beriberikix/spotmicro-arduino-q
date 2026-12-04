@@ -263,8 +263,8 @@ function straightDown() {
   const t = [];
   for (const leg of LEGS) {
     const hip = state[`hip_down_${side(leg)}`] ?? ANGLE.hipDown(leg)[0];
-    // knees: fully open is the other end of travel from the folded assembly angle
-    t.push(90, hip, isLeft(leg) ? 0 : 180);
+    // knees: the leg is straight at the knee's assembly angle
+    t.push(90, hip, ANGLE.knee(leg));
   }
   return t;
 }
@@ -299,7 +299,8 @@ const SEQUENCES = [
 // Simple walking-like gait for a robot on its stand: no inverse kinematics, just fixed joint offsets from legs
 // straight down. Diagonal pairs take turns: one pair lifts (knee bends) and swings forward while the other pushes
 // back, then puts its feet down, then the pairs swap. Offsets are in "leg" terms; the sign flips for right legs because
-// their servos are mirrored (left +, right -), the same way the hips' standing angle is 120 left / 60 right.
+// their servos are mirrored (left +, right -), the same way the hips' standing angle is 120 left / 60 right. Knees
+// bend away from their straight end of travel: down from 180 on the left, up from 0 on the right.
 // If the robot "walks" backwards, flip GAIT.forward.
 const GAIT = { forward: 1, swing: 12, kneeDown: 15, kneeUp: 45, speed: 15, cycles: 3 };
 const PAIR_A = ['FL', 'RR'];
@@ -309,7 +310,7 @@ function gaitPose(aHip, aKnee, bHip, bKnee) {
     const sign = isLeft(leg) ? 1 : -1;
     const [hip, knee] = PAIR_A.includes(leg) ? [aHip, aKnee] : [bHip, bKnee];
     const i = LEGS.indexOf(leg) * 3;
-    return [down[i], down[i + 1] + sign * GAIT.forward * hip, down[i + 2] + sign * knee];
+    return [down[i], down[i + 1] + sign * GAIT.forward * hip, down[i + 2] - sign * knee];
   });
 }
 SEQUENCES.push({
