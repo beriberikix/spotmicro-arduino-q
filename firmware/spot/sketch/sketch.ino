@@ -20,9 +20,9 @@
 //   set_trim(joint, deg)     servo degrees added to one joint (-30..30)
 //   imu_motion(on)           give the IMU to the motion code (stand levelling, fall detection). Off until levelled.
 //   status()                 JSON: mode, servos, timing, IMU
-//   telemetry(hz)            send "telemetry" notifications at this rate (0 off, up to 50)
+//   set_telemetry(hz)        send "telemetry" notifications at this rate (0 off, up to 50)
 //
-// Serial Monitor (App Lab's console; type h): the same, for the bench.
+// Serial Monitor (App Lab's console; type h): the same, for the bench. The web page (python/, assets/) uses the calls.
 //
 // MIT License, see ../../../LICENSE.
 
@@ -320,14 +320,17 @@ bool rpcTelemetry(int hz) {
 // Sticks typed in the Monitor are resent for this long, then centred: the Monitor doesn't repeat them, and Leika stops
 // a walk whose input goes quiet.
 const uint32_t MONITOR_INPUT_MS = 3000;
-float monitorInput[7] = {0, 0, 0, 0, 0.5f, 0.5f, 0};
+// Leika's app defaults: height 0.7, speed 0.5, step height 0.5 (s1; at 0 the feet don't lift).
+const float INPUT_DEFAULTS[7] = {0, 0, 0, 0, 0.7f, 0.5f, 0.5f};
+float monitorInput[7] = {0, 0, 0, 0, 0.7f, 0.5f, 0.5f};
 uint32_t monitorInputUntil = 0;
 
 void help() {
   Monitor.println("spot: Leika's motion code on the UNO Q. Commands:");
   Monitor.println("  s / r / w / d       stand / rest / walk / deactivate (servos off)");
   Monitor.println("  g <t|c|a>           gait: trot, crawl, auto");
-  Monitor.println("  i <lx> <ly> <rx> <ry> [height] [speed]   sticks -1..1 for 3 s (height, speed 0..1)");
+  Monitor.println("  i <lx> <ly> <rx> <ry> [height] [speed] [step]   sticks -1..1 for 3 s; the rest 0..1");
+  Monitor.println("                      (defaults 0.7 0.5 0.5: step is the step height, 0 keeps the feet down)");
   Monitor.println("  z                   jog: servos on, every leg straight down, slowly (only when deactivated)");
   Monitor.println("  j <joint> <deg>     jog one joint to <deg> (IK degrees), the others stay put");
   Monitor.println("  x                   jog off (servos off)");
@@ -357,15 +360,16 @@ void handle(String line) {
       break;
     }
     case 'i': {
-      float v[6] = {0, 0, 0, 0, 0.5f, 0.5f};
+      float v[7];
+      for (int k = 0; k < 7; k++) v[k] = INPUT_DEFAULTS[k];
       const char *p = rest;
-      for (int k = 0; k < 6; k++) {
+      for (int k = 0; k < 7; k++) {
         float x = strtof(p, &end);
         if (end == p) break;
         v[k] = x;
         p = end;
       }
-      for (int k = 0; k < 6; k++) monitorInput[k] = v[k];
+      for (int k = 0; k < 7; k++) monitorInput[k] = v[k];
       monitorInputUntil = millis() + MONITOR_INPUT_MS;
       break;
     }
@@ -408,7 +412,7 @@ void setup() {
   Bridge.provide("set_trim", rpcSetTrim);
   Bridge.provide("imu_motion", rpcImuMotion);
   Bridge.provide("status", status);
-  Bridge.provide("telemetry", rpcTelemetry);
+  Bridge.provide("set_telemetry", rpcTelemetry);
   delay(3000);  // let the Bridge settle before the first I2C traffic (see servo_tool)
   leika_log::sink = logSink;
 
@@ -451,9 +455,10 @@ void loop() {
   if (monitorInputUntil && now - lastInput >= 100) {
     lastInput = now;
     if ((int32_t)(now - monitorInputUntil) < 0) {
-      setInput(monitorInput[0], monitorInput[1], monitorInput[2], monitorInput[3], monitorInput[4], monitorInput[5], 0);
+      setInput(monitorInput[0], monitorInput[1], monitorInput[2], monitorInput[3], monitorInput[4], monitorInput[5],
+               monitorInput[6]);
     } else {
-      setInput(0, 0, 0, 0, monitorInput[4], monitorInput[5], 0);
+      setInput(0, 0, 0, 0, monitorInput[4], monitorInput[5], monitorInput[6]);
       monitorInputUntil = 0;
     }
   }

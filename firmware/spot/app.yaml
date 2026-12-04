@@ -1,9 +1,10 @@
-# spot: the robot's app. For now, still the Phase 0 timing spike: runs Leika's motion code at 100 Hz on the
-# microcontroller and measures the loop and the Bridge. Bench only: no servo moves (the PCA9685 is kept asleep).
+# spot: the robot's app. The microcontroller runs Leika's motion code at 100 Hz and drives the servos; Linux serves a
+# control page (Web UI brick, port 7000) and passes it to the sketch over the Bridge.
 name: spot
-icon: ⏱️
-description: Times Leika's motion code on the UNO Q and measures the Bridge.
+icon: 🐕
+description: Drive the SpotMicro from a browser - rest, stand and walk with Leika's motion code.
 
 ports: []
 
-bricks: []
+bricks:
+  - arduino:web_ui
